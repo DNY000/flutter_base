@@ -60,7 +60,7 @@ class AppDropdownField<T> extends StatelessWidget {
     return matches.isNotEmpty ? matches.first : null;
   }
 
-  void _showPicker(BuildContext context) {
+  void _showPicker(BuildContext context, FormFieldState<T> state) {
     if (isReadOnly || onChanged == null) return;
 
     unawaited(
@@ -90,6 +90,7 @@ class AppDropdownField<T> extends StatelessWidget {
                   : null,
               onTap: () {
                 Navigator.pop(ctx);
+                state.didChange(item.value);
                 onChanged!(item.value);
               },
             );
@@ -122,7 +123,7 @@ class AppDropdownField<T> extends StatelessWidget {
               SizedBox(height: AppDimensions.space4.h),
             ],
             InkWell(
-              onTap: () => _showPicker(context),
+              onTap: () => _showPicker(context, state),
               borderRadius: BorderRadius.circular(AppDimensions.radius8.r),
               child: Container(
                 height: AppDimensions.inputHeight.h,

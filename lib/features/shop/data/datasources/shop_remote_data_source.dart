@@ -81,7 +81,15 @@ class ShopRemoteDataSourceImpl implements ShopRemoteDataSource {
       final response =
           await _dioClient.get<dynamic>(ApiEndpoints.shopCategories);
       if (response.data is List) {
-        return (response.data as List).map((e) => e.toString()).toList();
+        return (response.data as List)
+            .map((e) {
+              if (e is Map) {
+                return (e['slug'] ?? e['name'] ?? '').toString();
+              }
+              return e.toString();
+            })
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
       return ['beauty', 'fragrances', 'furniture', 'groceries'];
     } catch (e) {

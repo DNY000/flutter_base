@@ -359,13 +359,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 context.read<CartBloc>().add(
                       CartItemAdded(product, quantity: _selectedQuantity),
                     );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                        'Đã thêm $_selectedQuantity x "${product.title}" vào giỏ hàng!'),
-                    backgroundColor: AppColors.success,
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                AppSnackBar.success(
+                  context,
+                  'Đã thêm $_selectedQuantity x "${product.title}" vào giỏ hàng!',
                 );
               },
             ),

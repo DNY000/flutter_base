@@ -64,9 +64,42 @@ class CurrencyFormatter {
 
   /// Chuyển đổi chuỗi tiền tệ nhập từ bàn phím về dạng `double` an toàn
   static double parseToDouble(String text) {
-    if (text.isEmpty) return 0.0;
+    if (text.trim().isEmpty) return 0.0;
+
     // Loại bỏ mọi ký tự không phải số hoặc dấu chấm/phẩy
-    final cleaned = text.replaceAll(RegExp(r'[^\d.]'), '');
+    var cleaned = text.replaceAll(RegExp(r'[^\d.,]'), '').trim();
+    if (cleaned.isEmpty) return 0.0;
+
+    final hasDot = cleaned.contains('.');
+    final hasComma = cleaned.contains(',');
+
+    if (hasDot && hasComma) {
+      if (cleaned.lastIndexOf('.') > cleaned.lastIndexOf(',')) {
+        // Định dạng 1,250.50: phẩy là phân cách nghìn, chấm là thập phân
+        cleaned = cleaned.replaceAll(',', '');
+      } else {
+        // Định dạng 1.250,50: chấm là phân cách nghìn, phẩy là thập phân
+        cleaned = cleaned.replaceAll('.', '').replaceAll(',', '.');
+      }
+    } else if (hasComma) {
+      final commaCount = ','.allMatches(cleaned).length;
+      if (commaCount > 1) {
+        cleaned = cleaned.replaceAll(',', '');
+      } else {
+        final commaIdx = cleaned.indexOf(',');
+        if (cleaned.length - 1 - commaIdx == 3) {
+          cleaned = cleaned.replaceAll(',', '');
+        } else {
+          cleaned = cleaned.replaceAll(',', '.');
+        }
+      }
+    } else if (hasDot) {
+      final dotCount = '.'.allMatches(cleaned).length;
+      if (dotCount > 1) {
+        cleaned = cleaned.replaceAll('.', '');
+      }
+    }
+
     return double.tryParse(cleaned) ?? 0.0;
   }
 }

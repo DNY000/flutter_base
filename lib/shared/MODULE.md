@@ -1,0 +1,26 @@
+# Module: Shared (`shared`)
+
+- **Responsibility:** Cung cấp hệ sinh thái UI Design System tái sử dụng toàn cục (Shared Widgets) và các tiện ích mở rộng ngôn ngữ (`extensions`).
+- **Public API:**
+  - Barrel export: `package:base_project/shared/shared.dart`
+  - Extensions: `ContextExt`, `DateExt`, `NumberExt`, `StringExt`, `NullableStringExt`
+  - Widgets:
+    - Buttons: `AppButton`, `AppIconButton`, `AppButtonVariant`, `AppButtonSize`
+    - Cards: `AppCard`
+    - Feedback: `AppDialog`, `AppBottomSheet`, `AppSnackBar`, `SnackBarType`
+    - Grids: `AppGridView`, `AppMasonryGrid`
+    - Images: `AppAvatar`, `AppCachedImage`, `MediaPickerSheet`
+    - Inputs: `AppTextField`, `AppDatePickerField`, `AppDropdownField`, `AppOtpField`, `AppCheckbox`, `AppSwitch`, `AppRadioGroup`
+    - Interactive: `AppAccordion`, `AppCircularPercent`, `AppLinearPercent`, `AppProgressBar`, `AppRatingBar`
+    - Layout: `AppAppBar`, `AppDivider`, `AppScaffold`
+    - Lists: `AppListTile`, `AppListView`, `AppRefreshWrapper`, `AppSlidableTile`, `AppSlideAction`
+    - Navigation: `AppSegmentedControl`
+    - Sliders: `AppCarouselSlider`
+    - States: `AppEmptyView`, `AppErrorView`, `AppLoadingIndicator`, `AppShimmer`
+    - Tooltips: `AppTooltip`
+    - Typography: `AppText`, `AppRichText`
+- **Internals:**
+  - Internal widget state classes và animation controllers.
+- **Boundaries:**
+  - `shared` là tầng dùng chung độc lập với business domain.
+  - Tuyệt đối **không phụ thuộc** vào các feature nghiệp vụ (`features/auth`, `features/shop`, `features/home`).

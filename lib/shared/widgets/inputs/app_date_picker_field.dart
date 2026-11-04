@@ -38,7 +38,8 @@ class AppDatePickerField extends StatelessWidget {
     this.validator,
   });
 
-  Future<void> _pickDate(BuildContext context) async {
+  Future<void> _pickDate(
+      BuildContext context, FormFieldState<DateTime> state) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
@@ -47,8 +48,9 @@ class AppDatePickerField extends StatelessWidget {
       lastDate: lastDate ?? DateTime(2100),
     );
 
-    if (picked != null && onDateSelected != null) {
-      onDateSelected!(picked);
+    if (picked != null) {
+      state.didChange(picked);
+      onDateSelected?.call(picked);
     }
   }
 
@@ -74,7 +76,7 @@ class AppDatePickerField extends StatelessWidget {
               SizedBox(height: AppDimensions.space4.h),
             ],
             InkWell(
-              onTap: () => unawaited(_pickDate(context)),
+              onTap: () => unawaited(_pickDate(context, state)),
               borderRadius: BorderRadius.circular(AppDimensions.radius8.r),
               child: Container(
                 height: AppDimensions.inputHeight.h,

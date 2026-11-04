@@ -50,27 +50,27 @@ void main() async {
   // 3. Khởi tạo đa ngôn ngữ
   await EasyLocalization.ensureInitialized();
 
-  // 3. Khởi tạo toàn bộ Dependency Injection
+  // 4. Khởi tạo toàn bộ Dependency Injection
   await initDependencies();
 
-  // 4. Khởi tạo Hive CE Local Cache & Offline Storage
+  // 5. Khởi tạo Hive CE Local Cache & Offline Storage
   try {
     await sl<IHiveStorage>().initialize();
   } catch (e) {
     AppLogger.error('Không thể khởi tạo HiveStorage: $e');
   }
 
-  // 5. Lấy cấu hình động từ xa (Firebase Remote Config) đổ vào AppConfig
+  // 6. Lấy cấu hình động từ xa (Firebase Remote Config) đổ vào AppConfig
   try {
     await sl<IRemoteConfigService>().initialize();
   } catch (e) {
     AppLogger.error('Không thể tải Remote Config: $e');
   }
 
-  // 5. Kích hoạt giám sát Crashlytics & Error Tracking toàn cục
+  // 7. Kích hoạt giám sát Crashlytics & Error Tracking toàn cục
   sl<ICrashMonitoringService>().initialize();
 
-  // 6. Khởi tạo dịch vụ Notification
+  // 8. Khởi tạo dịch vụ Notification
   try {
     await sl<INotificationService>().initialize();
   } catch (e) {

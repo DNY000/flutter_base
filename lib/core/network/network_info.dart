@@ -14,7 +14,7 @@ class NetworkInfoImpl implements INetworkInfo {
   @override
   Future<bool> get isConnected async {
     final result = await _connectivity.checkConnectivity();
-    return !result.contains(ConnectivityResult.none);
+    return result.isNotEmpty && !result.contains(ConnectivityResult.none);
   }
 
   @override

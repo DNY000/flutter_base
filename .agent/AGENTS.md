@@ -86,3 +86,7 @@
 - **Cross-Platform Firebase Init:** Always pass `options: DefaultFirebaseOptions.currentPlatform` to `Firebase.initializeApp()` to avoid crashes on Web and Desktop.
 - **Router Lifecycle:** Explicitly call `_router.dispose()` when creating a dynamic `GoRouter` instance in a State widget to prevent listener memory leaks.
 - **Cross-Platform Path Parsing:** Always split file paths using `RegExp(r'[/\\]')` instead of literal `/` or `Platform.pathSeparator` to safely support Windows and POSIX path normalization.
+- **Singleton BLoC Lifecycle:** Always provide GetIt singletons via `BlocProvider.value(value: sl<T>())` instead of `create: (_) => sl<T>()` to prevent auto-closing singletons upon widget teardown.
+- **Fail-Secure Auth Refresh:** In interceptors, if token refresh response does not yield a valid access token, explicitly clear all secure storage and fail closed.
+- **FormField Synchronization:** For custom picker fields (date picker, dropdown bottom sheet), invoke `state.didChange(value)` to trigger real-time validation updates.
+- **Widget Key Stability:** Avoid generating `UniqueKey()` inside `build()`, which destroys child state (e.g. `Slidable`) on every rebuild.

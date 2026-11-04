@@ -72,15 +72,59 @@ class AppSnackBar {
     );
   }
 
-  static void success(BuildContext context, String message) =>
-      show(context, message: message, type: SnackBarType.success);
+  static void success(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    SnackBarAction? action,
+  }) =>
+      show(
+        context,
+        message: message,
+        type: SnackBarType.success,
+        duration: duration,
+        action: action,
+      );
 
-  static void error(BuildContext context, String message) =>
-      show(context, message: message, type: SnackBarType.error);
+  static void error(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    SnackBarAction? action,
+  }) =>
+      show(
+        context,
+        message: message,
+        type: SnackBarType.error,
+        duration: duration,
+        action: action,
+      );
 
-  static void warning(BuildContext context, String message) =>
-      show(context, message: message, type: SnackBarType.warning);
+  static void warning(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    SnackBarAction? action,
+  }) =>
+      show(
+        context,
+        message: message,
+        type: SnackBarType.warning,
+        duration: duration,
+        action: action,
+      );
 
-  static void info(BuildContext context, String message) =>
-      show(context, message: message, type: SnackBarType.info);
+  static void info(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    SnackBarAction? action,
+  }) =>
+      show(
+        context,
+        message: message,
+        type: SnackBarType.info,
+        duration: duration,
+        action: action,
+      );
 }

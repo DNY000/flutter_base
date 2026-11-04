@@ -83,7 +83,7 @@ class AppSlidableTile extends StatelessWidget {
     }
 
     return Slidable(
-      key: ValueKey(key ?? UniqueKey()),
+      key: key ?? ValueKey(identityHashCode(child)),
       startActionPane: startActions != null && startActions!.isNotEmpty
           ? ActionPane(
               motion: const DrawerMotion(),

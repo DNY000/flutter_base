@@ -129,10 +129,18 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     SizedBox(height: AppDimensions.space16.h),
 
-                    // Bypass to Home for demo
+                    // Quick Demo Login
                     AppButton.outline(
-                      text: 'Xem Showcase Không Cần Login',
-                      onPressed: () => context.go(RouteNames.home),
+                      text: 'Đăng Nhập Nhanh (Tài Khoản Mẫu)',
+                      iconPrefix: const Icon(Icons.flash_on, size: 18),
+                      onPressed: () {
+                        context.read<AuthBloc>().add(
+                              const AuthLoginSubmitted(
+                                email: 'demo@example.com',
+                                password: 'password123',
+                              ),
+                            );
+                      },
                     ),
                   ],
                 ),

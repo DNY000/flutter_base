@@ -19,6 +19,17 @@ void main() {
     test('parseToDouble chuyển đổi chuỗi an toàn', () {
       expect(CurrencyFormatter.parseToDouble('150.000 VND'), 150.000);
       expect(CurrencyFormatter.parseToDouble(''), 0.0);
+      expect(CurrencyFormatter.parseToDouble('   '), 0.0);
+      expect(CurrencyFormatter.parseToDouble('150.000.000 VND'), 150000000.0);
+      expect(CurrencyFormatter.parseToDouble('1,250.50 \$'), 1250.50);
+      expect(CurrencyFormatter.parseToDouble('1.250,50 €'), 1250.50);
+      expect(CurrencyFormatter.parseToDouble('150,50'), 150.50);
+      expect(CurrencyFormatter.parseToDouble('150,000'), 150000.0);
+    });
+
+    test('formatCompact rút gọn số lượng lớn chuẩn xác', () {
+      expect(CurrencyFormatter.formatCompact(1500), '1.5K');
+      expect(CurrencyFormatter.formatCompact(2500000), '2.5M');
     });
   });
 

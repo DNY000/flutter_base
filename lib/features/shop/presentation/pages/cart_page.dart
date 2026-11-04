@@ -41,20 +41,14 @@ class _CartPageState extends State<CartPage> {
     final code = _couponController.text.trim().toUpperCase();
     if (code == 'SALE50') {
       setState(() => _discountCoupon = 50000.0);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('🎉 Áp dụng mã SALE50 thành công! Giảm 50.000₫'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.success(
+        context,
+        '🎉 Áp dụng mã SALE50 thành công! Giảm 50.000₫',
       );
     } else if (code.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mã giảm giá không hợp lệ (Thử mã: SALE50)'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.error(
+        context,
+        'Mã giảm giá không hợp lệ (Thử mã: SALE50)',
       );
     }
   }

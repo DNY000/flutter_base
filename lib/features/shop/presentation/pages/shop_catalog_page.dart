@@ -639,13 +639,10 @@ class _ShopCatalogPageState extends State<ShopCatalogPage> {
                                 context
                                     .read<CartBloc>()
                                     .add(CartItemAdded(product));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        'Đã thêm "${product.title}" vào giỏ!'),
-                                    duration: const Duration(milliseconds: 900),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
+                                AppSnackBar.success(
+                                  context,
+                                  'Đã thêm "${product.title}" vào giỏ hàng!',
+                                  duration: const Duration(milliseconds: 1200),
                                 );
                               },
                               borderRadius: BorderRadius.circular(6.r),

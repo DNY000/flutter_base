@@ -138,6 +138,8 @@ class DioClient {
     required String fileKey,
     Map<String, dynamic>? extraData,
     ProgressCallback? onSendProgress,
+    Options? options,
+    CancelToken? cancelToken,
   }) async {
     try {
       final fileName = file.path.split(RegExp(r'[/\\]')).last;
@@ -149,6 +151,8 @@ class DioClient {
       return await _dio.post<T>(
         path,
         data: formData,
+        options: options,
+        cancelToken: cancelToken,
         onSendProgress: onSendProgress,
       );
     } on DioException catch (e) {

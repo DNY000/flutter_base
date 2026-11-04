@@ -86,7 +86,7 @@ class _MyAppState extends State<MyApp> {
         return MultiBlocProvider(
           providers: [
             BlocProvider<AuthBloc>.value(value: _authBloc),
-            BlocProvider<CartBloc>(create: (_) => sl<CartBloc>()),
+            BlocProvider<CartBloc>.value(value: sl<CartBloc>()),
             BlocProvider<ShopBloc>(create: (_) => sl<ShopBloc>()),
           ],
           child: MaterialApp.router(

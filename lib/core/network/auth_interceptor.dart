@@ -92,7 +92,12 @@ class AuthInterceptor extends QueuedInterceptor {
 
               final retryResponse = await _dio.fetch<dynamic>(reqOptions);
               return handler.resolve(retryResponse);
+            } else {
+              AppLogger.e('Refresh token response missing access token');
+              await _secureStorage.clearAll();
             }
+          } else {
+            await _secureStorage.clearAll();
           }
         } catch (e) {
           AppLogger.e('Failed to refresh token: $e');
