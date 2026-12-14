@@ -4,6 +4,8 @@
  * ==============================================================================
  */
 
+import 'dart:async';
+
 import 'package:base_project/core/network/errors/failures.dart';
 import 'package:base_project/features/shop/domain/entities/product_entity.dart';
 import 'package:base_project/features/shop/presentation/bloc/shop_bloc.dart';
@@ -74,6 +76,39 @@ void main() {
   });
 
   group('ShopBloc Test Suite', () {
+    test(
+        'late search cannot replace a newer result or start catalog pagination',
+        () async {
+      final first = Completer<Either<Failure, List<ProductEntity>>>();
+      when(() => mockSearchProductsUseCase('slow'))
+          .thenAnswer((_) => first.future);
+      when(() => mockSearchProductsUseCase('fast'))
+          .thenAnswer((_) async => const Right([tProduct2]));
+      shopBloc.add(const ShopSearchQueryChanged('slow'));
+      await shopBloc.stream.firstWhere((s) => s.status == ShopStatus.loading);
+      shopBloc.add(const ShopSearchQueryChanged('fast'));
+      await shopBloc.stream.firstWhere((s) => s.status == ShopStatus.success);
+      first.complete(const Right([tProduct]));
+      shopBloc.add(const ShopLoadMoreProductsRequested());
+      await Future<void>.delayed(Duration.zero);
+      expect(shopBloc.state.products, [tProduct2]);
+      expect(shopBloc.state.searchQuery, 'fast');
+      verifyZeroInteractions(mockGetProductsUseCase);
+    });
+    test('refresh repeats the active search and completes its indicator',
+        () async {
+      when(() => mockSearchProductsUseCase('query'))
+          .thenAnswer((_) async => const Right([tProduct]));
+      when(() => mockSearchProductsUseCase('query', forceRefresh: true))
+          .thenAnswer((_) async => const Right([tProduct2]));
+      shopBloc.add(const ShopSearchQueryChanged('query'));
+      await shopBloc.stream.firstWhere((s) => s.status == ShopStatus.success);
+      final done = Completer<void>();
+      shopBloc
+          .add(ShopFetchProductsRequested(forceRefresh: true, completer: done));
+      await done.future.timeout(const Duration(seconds: 2));
+      expect(shopBloc.state.products, [tProduct2]);
+    });
     test('Trạng thái khởi tạo ban đầu của ShopBloc là ShopStatus.initial', () {
       expect(shopBloc.state.status, equals(ShopStatus.initial));
       expect(shopBloc.state.products, isEmpty);
@@ -98,18 +133,14 @@ void main() {
       act: (bloc) => bloc.add(const ShopFetchProductsRequested()),
       expect: () => [
         const ShopState(status: ShopStatus.loading),
+        const ShopState(
+            status: ShopStatus.loading,
+            categories: ['All', 'beauty', 'fragrances']),
         ShopState(
-          status: ShopStatus.success,
-          products: tProducts,
-          hasReachedMax: true, // Vì 1 < 20
-          categories: const [
-            'All',
-            'beauty',
-            'fragrances',
-            'furniture',
-            'groceries'
-          ],
-        ),
+            status: ShopStatus.success,
+            products: tProducts,
+            hasReachedMax: true,
+            categories: const ['All', 'beauty', 'fragrances']),
       ],
     );
 
@@ -186,6 +217,7 @@ void main() {
           status: ShopStatus.success,
           products: tProducts,
           searchQuery: 'mascara',
+          hasReachedMax: true,
         ),
       ],
     );

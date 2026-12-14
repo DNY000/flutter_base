@@ -1,0 +1,26 @@
+// ignore_for_file: unused_import
+// Mẫu Patrol – SỬA phần "TODO" cho đúng app của dự án rồi đổi tên file thành example_test.dart.
+// Quy ước kit: nếu dự án có Maestro thì dùng cùng Semantics(identifier) với Maestro (không có Maestro: Key/type là đủ); luồng Flutter thuần + backend GIẢ thì viết bằng integration_test/widget test,
+// CHỈ dùng Patrol khi cần thao tác NATIVE (quyền, thông báo, WebView, về Home / mở lại app, bật tắt Wi-Fi…).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:patrol/patrol.dart';
+// TODO: import 'package:{{APP_PACKAGE}}/main.dart';   // hoặc hàm dựng app dùng chung với main() (xem tool-patrol.md, mục "Khởi tạo app")
+
+void main() {
+  patrolTest(
+    'TODO: tên test mô tả hành vi native cần kiểm',
+    tags: ['smoke'],                       // lọc bằng: patrol test --tags smoke  (hoặc E2E_PATROL_TAGS trong .devtools.env)
+    ($) async {
+      // TODO: await $.pumpWidgetAndSettle(const MyApp());      // KHÔNG gọi runApp()/WidgetsFlutterBinding.ensureInitialized() ở đây
+
+      // await $(#loginButton).tap();                            // finder theo Key
+      // await $(find.bySemanticsIdentifier('login_button')).tap();   // CÙNG id với flow Maestro (patrolTest mặc định semanticsEnabled: true → không cần ensureSemantics())
+
+      // if (await $.platform.mobile.isPermissionDialogVisible()) {
+      //   await $.platform.mobile.grantPermissionWhenInUse();   // hộp thoại quyền hệ thống – Maestro/integration_test không bấm được ổn định
+      // }
+      // await $.platform.mobile.pressHome();
+      // await $.platform.mobile.openApp();
+    },
+  );
+}

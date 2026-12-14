@@ -1,5 +1,7 @@
 # 🚀 Flutter Enterprise Base Project
 
+[Thiết lập tên app, API, Firebase và build Android/iOS](docs/RELEASE.md)
+
 > **Kiến trúc Flutter chuẩn Enterprise** được tối ưu hóa cho hiệu năng cao, mở rộng quy mô lớn (Clean Architecture + BLoC 9 + GoRouter + Hive CE + Firebase Suite).
 
 <p align="center">

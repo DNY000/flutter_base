@@ -4,6 +4,7 @@
  * ==============================================================================
  */
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,6 +20,46 @@ import '../../domain/entities/product_entity.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_event.dart';
 import '../bloc/cart_state.dart';
+import '../bloc/shop_bloc.dart';
+import '../bloc/shop_event.dart';
+import '../bloc/shop_state.dart';
+
+/// This route owns its bloc so opening a link never resets the catalog.
+class ProductDetailLoader extends StatelessWidget {
+  final int id;
+  const ProductDetailLoader({super.key, required this.id});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ShopBloc, ShopState>(builder: (context, state) {
+      final product = state.selectedProduct;
+      if (state.status == ShopStatus.success &&
+          product != null &&
+          product.id == id) {
+        return ProductDetailPage(product: product);
+      }
+      final loading = state.status == ShopStatus.initial ||
+          state.status == ShopStatus.loading;
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+            child: loading
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('product.unavailable'.tr()),
+                      FilledButton(
+                          onPressed: () => context
+                              .read<ShopBloc>()
+                              .add(ShopProductDetailRequested(id)),
+                          child: Text('common.retry'.tr())),
+                    ],
+                  )),
+      );
+    });
+  }
+}
 
 class ProductDetailPage extends StatefulWidget {
   final ProductEntity product;
@@ -234,33 +275,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
             Gap(8.h),
 
-            // 3. Tiến độ Tồn kho & Mua sắm
-            Container(
-              color: Colors.white,
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('🔥 Mức Độ Bán Chạy', style: AppTypography.heading3),
-                  Gap(8.h),
-                  AppLinearPercent(
-                    percent: (100 - product.stock.clamp(0, 100)) / 100.0,
-                    progressColor: AppColors.primary,
-                    lineHeight: 8.h,
-                  ),
-                  Gap(6.h),
-                  Text(
-                    'Đã bán ${(100 - product.stock.clamp(0, 100))}% số lượng đợt phát hành này',
-                    style: TextStyle(
-                        fontSize: 11.sp, color: AppColors.textSecondaryLight),
-                  ),
-                ],
-              ),
-            ),
-
-            Gap(8.h),
-
-            // 4. Mô Tả Chi Tiết & Chính Sách (Accordion)
+            // 3. Mô Tả Chi Tiết & Chính Sách (Accordion)
             Container(
               color: Colors.white,
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
@@ -307,6 +322,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Widget _buildBottomActionBar(BuildContext context, ProductEntity product) {
+    final available =
+        context.select((CartBloc bloc) => bloc.state.remainingStock(product));
+    final quantity = _selectedQuantity.clamp(0, available);
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
       decoration: BoxDecoration(
@@ -331,18 +349,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.remove, size: 16),
-                  onPressed: _selectedQuantity > 1
-                      ? () => setState(() => _selectedQuantity--)
+                  onPressed: quantity > 1
+                      ? () => setState(() => _selectedQuantity = quantity - 1)
                       : null,
                 ),
                 Text(
-                  '$_selectedQuantity',
+                  '$quantity',
                   style:
                       TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add, size: 16),
-                  onPressed: () => setState(() => _selectedQuantity++),
+                  onPressed: quantity < available
+                      ? () => setState(() => _selectedQuantity = quantity + 1)
+                      : null,
                 ),
               ],
             ),
@@ -352,18 +372,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           // Nút Thêm vào giỏ hàng
           Expanded(
             child: AppButton.gradient(
-              text: 'Thêm Vào Giỏ Hàng',
+              text: (product.stock <= 0
+                      ? 'product.sold_out'
+                      : available == 0
+                          ? 'product.limit'
+                          : 'product.add')
+                  .tr(),
               iconPrefix: const Icon(Icons.add_shopping_cart_rounded,
                   color: Colors.white, size: 18),
-              onPressed: () {
-                context.read<CartBloc>().add(
-                      CartItemAdded(product, quantity: _selectedQuantity),
-                    );
-                AppSnackBar.success(
-                  context,
-                  'Đã thêm $_selectedQuantity x "${product.title}" vào giỏ hàng!',
-                );
-              },
+              onPressed: quantity == 0
+                  ? null
+                  : () {
+                      context.read<CartBloc>().add(
+                            CartItemAdded(product, quantity: quantity),
+                          );
+                      AppSnackBar.success(
+                        context,
+                        'Đã thêm $quantity x "${product.title}" vào giỏ hàng!',
+                      );
+                    },
             ),
           ),
         ],

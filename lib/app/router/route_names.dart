@@ -17,6 +17,9 @@ class RouteNames {
   /// Trang khởi động / Splash
   static const String initial = '/';
 
+  /// Màn hình giới thiệu lần đầu cài đặt (Public)
+  static const String onboarding = '/onboarding';
+
   /// Màn hình đăng nhập (Public)
   static const String login = '/login';
 

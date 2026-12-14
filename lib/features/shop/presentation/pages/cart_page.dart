@@ -10,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -29,7 +30,6 @@ class CartPage extends StatefulWidget {
 class _CartPageState extends State<CartPage> {
   final TextEditingController _couponController = TextEditingController();
   double _discountCoupon = 0.0;
-  bool _isCheckingOut = false;
 
   @override
   void dispose() {
@@ -53,26 +53,18 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
-  Future<void> _handleCheckout(CartState state) async {
-    setState(() => _isCheckingOut = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (!mounted) return;
-    setState(() => _isCheckingOut = false);
-
+  Future<void> _previewCheckout() async {
     final shouldClear = await AppDialog.confirm(
       context,
-      title: '🎉 Đặt Hàng Thành Công!',
+      title: 'Đặt hàng thử nghiệm',
       message:
-          'Cảm ơn bạn đã mua sắm! Đơn hàng đang được đóng gói và chuẩn bị giao đi.',
-      confirmText: 'Về Trang Mua Sắm',
-      cancelText: 'Đóng',
+          'Đây là giỏ hàng mẫu. Không có đơn hàng nào được gửi đi. Bạn có muốn xóa giỏ hàng và quay lại cửa hàng?',
+      confirmText: 'Xóa giỏ và quay lại',
+      cancelText: 'Giữ giỏ hàng',
     );
-
-    if (!mounted) return;
-    if (shouldClear == true) {
-      context.read<CartBloc>().add(CartCleared());
-      context.pop();
-    }
+    if (!mounted || shouldClear != true) return;
+    context.read<CartBloc>().add(CartCleared());
+    context.go(RouteNames.shop);
   }
 
   @override
@@ -136,7 +128,7 @@ class _CartPageState extends State<CartPage> {
                       text: 'Tiếp Tục Mua Sắm',
                       iconPrefix: const Icon(Icons.shopping_bag_outlined,
                           color: Colors.white, size: 18),
-                      onPressed: () => context.pop(),
+                      onPressed: () => context.go(RouteNames.shop),
                     ),
                   ],
                 ),
@@ -248,12 +240,14 @@ class _CartPageState extends State<CartPage> {
                                 IconButton(
                                   icon: const Icon(Icons.add_circle_outline,
                                       size: 20, color: AppColors.primary),
-                                  onPressed: () {
-                                    context.read<CartBloc>().add(
-                                          CartItemQuantityUpdated(
-                                              product.id, 1),
-                                        );
-                                  },
+                                  onPressed: item.quantity >= product.stock
+                                      ? null
+                                      : () {
+                                          context.read<CartBloc>().add(
+                                                CartItemQuantityUpdated(
+                                                    product.id, 1),
+                                              );
+                                        },
                                 ),
                               ],
                             ),
@@ -291,6 +285,11 @@ class _CartPageState extends State<CartPage> {
                             height: 42.h,
                             child: TextField(
                               controller: _couponController,
+                              onChanged: (_) {
+                                if (_discountCoupon != 0) {
+                                  setState(() => _discountCoupon = 0);
+                                }
+                              },
                               textCapitalization: TextCapitalization.characters,
                               decoration: InputDecoration(
                                 hintText: 'Nhập mã coupon (VD: SALE50)',
@@ -389,12 +388,10 @@ class _CartPageState extends State<CartPage> {
 
                     // Nút Đặt Hàng
                     AppButton.gradient(
-                      text:
-                          'Tiến Hành Đặt Hàng (${CurrencyFormatter.formatVND(finalTotal)})',
-                      iconPrefix: const Icon(Icons.lock_outline_rounded,
+                      text: 'Đặt hàng thử nghiệm',
+                      iconPrefix: const Icon(Icons.preview_outlined,
                           color: Colors.white, size: 18),
-                      isLoading: _isCheckingOut,
-                      onPressed: () => _handleCheckout(state),
+                      onPressed: _previewCheckout,
                     ),
                   ],
                 ),

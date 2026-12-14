@@ -18,6 +18,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onItemAdded(CartItemAdded event, Emitter<CartState> emit) {
+    if (event.quantity <= 0 ||
+        event.quantity > state.remainingStock(event.product)) {
+      return;
+    }
     final existingIndex = state.items.indexWhere(
       (item) => item.product.id == event.product.id,
     );
@@ -53,6 +57,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     for (final item in state.items) {
       if (item.product.id == event.productId) {
         final newQuantity = item.quantity + event.delta;
+        if (newQuantity > item.product.stock) return;
         if (newQuantity > 0) {
           updatedList.add(item.copyWith(quantity: newQuantity));
         }

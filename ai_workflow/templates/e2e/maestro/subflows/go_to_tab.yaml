@@ -1,0 +1,12 @@
+# Subflow: chuyển tab ở thanh điều hướng dưới rồi chờ màn hình đích.
+#   - runFlow: {file: ../subflows/go_to_tab.yaml, env: {TAB: nav_tab_plan, SCREEN: plan_screen}}
+# TAB/SCREEN là id (Semantics identifier). Tab chưa có identifier: BottomNavigationBar đọc ra "Tên\nTab n of m" nên text phải khớp
+# nguyên chuỗi – dùng regex 'Kế hoạch[\s\S]*' thay cho TAB (sửa dòng tapOn bên dưới) hoặc thêm identifier cho tab.
+appId: ${APP_ID}
+---
+- tapOn:
+    id: ${TAB}
+- extendedWaitUntil:
+    visible:
+      id: ${SCREEN}
+    timeout: 10000

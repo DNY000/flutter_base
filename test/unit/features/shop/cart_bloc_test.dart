@@ -51,6 +51,20 @@ void main() {
   });
 
   group('CartBloc Test Suite', () {
+    blocTest<CartBloc, CartState>(
+      'rejects invalid quantities and additions beyond available stock',
+      build: () => cartBloc,
+      act: (bloc) => bloc
+        ..add(const CartItemAdded(tProduct1, quantity: -1))
+        ..add(const CartItemAdded(tProduct1, quantity: 21))
+        ..add(const CartItemAdded(tProduct1, quantity: 20))
+        ..add(const CartItemAdded(tProduct1))
+        ..add(const CartItemQuantityUpdated(1, 1)),
+      expect: () => const [
+        CartState(items: [CartItemEntity(product: tProduct1, quantity: 20)])
+      ],
+      verify: (bloc) => expect(bloc.state.remainingStock(tProduct1), 0),
+    );
     test('Khởi tạo ban đầu giỏ hàng rỗng', () {
       expect(cartBloc.state.items, isEmpty);
       expect(cartBloc.state.totalItemCount, equals(0));

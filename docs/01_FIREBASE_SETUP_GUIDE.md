@@ -138,7 +138,7 @@ Dự án đã tích hợp sẵn cơ chế **Remote Config tự động đổ d�
 
 | Key trên Console | Kiểu dữ liệu | Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `api_base_url` | String | `https://api.production.com/v1` | Base URL của hệ thống Backend API |
+
 | `app_min_version` | String | `1.0.0` | Phiên bản app tối thiểu (ép buộc cập nhật) |
 | `enable_maintenance_mode` | Boolean | `false` | Bật/tắt chế độ bảo trì toàn hệ thống |
 | `maintenance_message` | String | `Hệ thống đang bảo trì nâng cấp` | Thông báo bảo trì hiển thị cho người dùng |

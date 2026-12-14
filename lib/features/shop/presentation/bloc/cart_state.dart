@@ -12,6 +12,16 @@ class CartState extends Equatable {
 
   const CartState({this.items = const []});
 
+  int remainingStock(ProductEntity product) {
+    final existing =
+        items.where((item) => item.product.id == product.id).firstOrNull;
+    if (existing == null) return product.stock > 0 ? product.stock : 0;
+    final limit = product.stock < existing.product.stock
+        ? product.stock
+        : existing.product.stock;
+    return limit > existing.quantity ? limit - existing.quantity : 0;
+  }
+
   int get totalItemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   double get subtotalVND =>

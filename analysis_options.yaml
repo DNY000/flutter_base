@@ -13,13 +13,14 @@ analyzer:
     strict-inference: true     # Bắt buộc type inference chặt chẽ, không tự gán dynamic khi thiếu type
     strict-raw-types: true     # Bắt buộc khai báo generic type rõ ràng (Ví dụ: List<String> thay vì List)
 
-  # Bỏ qua các file sinh tự động (Generated files)
+  # Bỏ qua các file sinh tự động (Generated files) và thư mục template/tooling AI
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.mocks.dart"
     - "build/**"
     - ".dart_tool/**"
+    - "ai_workflow/**"
 
   # Tùy chỉnh mức độ cảnh báo lỗi
   errors:

@@ -146,6 +146,11 @@ void main() {
   });
 
   group('AuthRepositoryImpl - isAuthenticated & getCachedUser', () {
+    test('a real backend rejects a cached demo session', () async {
+      when(() => mockLocalDataSource.getAccessToken())
+          .thenAnswer((_) async => 'mock_jwt_access_token_xyz');
+      expect(await repository.isAuthenticated(), isFalse);
+    });
     test('isAuthenticated trả về true khi token tồn tại và không rỗng',
         () async {
       when(() => mockLocalDataSource.getAccessToken())

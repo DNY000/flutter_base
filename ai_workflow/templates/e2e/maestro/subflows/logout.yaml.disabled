@@ -1,0 +1,13 @@
+# Subflow: đăng xuất (đổi id theo màn hình hồ sơ của dự án).   - runFlow: ../subflows/logout.yaml
+appId: ${APP_ID}
+---
+- tapOn:
+    id: "nav_tab_profile"
+- tapOn:
+    id: "profile_logout"
+- tapOn:
+    id: "logout_confirm"
+- extendedWaitUntil:
+    visible:
+      id: "login_email"
+    timeout: 10000

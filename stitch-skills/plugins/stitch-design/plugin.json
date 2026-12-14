@@ -1,0 +1,26 @@
+{
+  "name": "stitch-design",
+  "displayName": "Stitch Design",
+  "description": "Core UI/UX design workflows for Google Stitch — generate/edit screens, manage DESIGN.md design systems, upload reference mockups, and extract DESIGN.md from live URLs or code.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Generate a mobile UI screen in Stitch using our DESIGN.md",
+    "Upload our DESIGN.md design system and apply it to Stitch screens",
+    "Extract a DESIGN.md design system from this reference website URL"
+  ],
+  "author": {
+    "name": "google-labs-code"
+  },
+  "homepage": "https://github.com/google-labs-code/stitch-skills",
+  "repository": "https://github.com/google-labs-code/stitch-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "stitch",
+    "design",
+    "design-system",
+    "mcp",
+    "ui-generation",
+    "ux"
+  ]
+}

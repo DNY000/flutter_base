@@ -1,0 +1,20 @@
+# Ví dụ: tạo bản ghi với giá trị duy nhất rồi assert ĐÚNG bản ghi vừa tạo (hệ quả nghiệp vụ, không chỉ "không crash") – đổi đuôi thành .yaml khi dùng.
+appId: ${APP_ID}
+name: Tạo ghi chú và thấy nó trong danh sách
+tags:
+  - regression
+---
+- launchApp:
+    stopApp: false
+- runScript: ../scripts/unique.js       # output.suffix = thời gian → không trùng giữa các lần chạy
+- tapOn:
+    id: "home_add"
+- tapOn:
+    id: "note_input"
+- inputText: "Ghi chú ${output.suffix}"
+- pressKey: Enter
+- tapOn:
+    id: "note_save"
+- extendedWaitUntil:
+    visible: "Ghi chú ${output.suffix}"
+    timeout: 10000

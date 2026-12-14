@@ -16,26 +16,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         super(const AuthState()) {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<AuthLoginSubmitted>(_onAuthLoginSubmitted);
+    on<AuthRegisterSubmitted>(_onAuthRegisterSubmitted);
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
+    on<AuthDeleteAccountRequested>(_onAuthDeleteAccountRequested);
+    on<AuthSessionExpired>(_onAuthSessionExpired);
   }
 
   Future<void> _onAuthCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(status: AuthStatus.loading));
-    final isAuth = await _authRepository.isAuthenticated();
-    if (isAuth) {
-      final userResult = await _authRepository.getCachedUser();
-      userResult.fold(
-        (failure) => emit(state.copyWith(status: AuthStatus.unauthenticated)),
-        (user) => emit(state.copyWith(
-          status: AuthStatus.authenticated,
-          user: user,
-        )),
-      );
-    } else {
-      emit(state.copyWith(status: AuthStatus.unauthenticated));
+    if (state.status == AuthStatus.loading) return;
+    emit(AuthState(status: AuthStatus.loading, user: state.user));
+    const signedOut = AuthState(status: AuthStatus.unauthenticated);
+    try {
+      final hasSession = await _authRepository.isAuthenticated();
+      if (state.status != AuthStatus.loading) return;
+      if (!hasSession) {
+        emit(signedOut);
+        return;
+      }
+      final cached = await _authRepository.getCachedUser();
+      if (state.status != AuthStatus.loading) return;
+      final user = cached.fold((_) => null, (user) => user);
+      emit(user == null
+          ? signedOut
+          : AuthState(status: AuthStatus.authenticated, user: user));
+    } on Exception {
+      if (state.status == AuthStatus.loading) emit(signedOut);
     }
   }
 
@@ -43,7 +51,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLoginSubmitted event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(status: AuthStatus.loading));
+    if (state.status == AuthStatus.loading) return;
+    emit(AuthState(status: AuthStatus.loading, user: state.user));
 
     final result = await _loginUseCase(
       LoginParams(email: event.email, password: event.password),
@@ -61,15 +70,70 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
+  Future<void> _onAuthRegisterSubmitted(
+    AuthRegisterSubmitted event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state.status == AuthStatus.loading) return;
+    emit(AuthState(status: AuthStatus.loading, user: state.user));
+
+    final result = await _authRepository.register(
+      name: event.name,
+      email: event.email,
+      password: event.password,
+    );
+
+    result.fold(
+      (failure) => emit(state.copyWith(
+        status: AuthStatus.failure,
+        errorMessage: failure.message,
+      )),
+      (user) => emit(state.copyWith(
+        status: AuthStatus.authenticated,
+        user: user,
+      )),
+    );
+  }
+
+  Future<void> _onAuthDeleteAccountRequested(
+    AuthDeleteAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state.status == AuthStatus.loading) return;
+    emit(AuthState(status: AuthStatus.loading, user: state.user));
+    final result = await _authRepository.deleteAccount();
+    if (state.status != AuthStatus.loading) return;
+    result.fold(
+      (failure) => emit(state.copyWith(
+        status:
+            state.user == null ? AuthStatus.failure : AuthStatus.authenticated,
+        errorMessage: failure.message,
+      )),
+      (_) => emit(const AuthState(
+        status: AuthStatus.unauthenticated,
+      )),
+    );
+  }
+
   Future<void> _onAuthLogoutRequested(
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(status: AuthStatus.loading));
+    if (state.status == AuthStatus.loading) return;
+    emit(AuthState(status: AuthStatus.loading, user: state.user));
     await _authRepository.logout();
-    emit(state.copyWith(
+    emit(const AuthState(
       status: AuthStatus.unauthenticated,
-      user: null,
+    ));
+  }
+
+  void _onAuthSessionExpired(
+    AuthSessionExpired event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(const AuthState(
+      status: AuthStatus.unauthenticated,
+      errorMessage: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     ));
   }
 }

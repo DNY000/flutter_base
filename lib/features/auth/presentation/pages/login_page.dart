@@ -7,6 +7,7 @@ import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/extensions/context_ext.dart';
 import '../../../../shared/widgets/widgets.dart';
@@ -49,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
     return AppScaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
+          if (ModalRoute.of(context)?.isCurrent != true) return;
           if (state.status == AuthStatus.failure) {
             context.showSnackBar(
               state.errorMessage ?? 'auth.email_invalid'.tr(),
@@ -56,7 +58,6 @@ class _LoginPageState extends State<LoginPage> {
             );
           } else if (state.status == AuthStatus.authenticated) {
             context.showSnackBar('auth.login_success'.tr());
-            context.go(RouteNames.home);
           }
         },
         builder: (context, state) {
@@ -122,26 +123,50 @@ class _LoginPageState extends State<LoginPage> {
                     SizedBox(height: AppDimensions.space24.h),
 
                     // Submit Button
-                    AppButton(
-                      text: 'auth.login'.tr(),
-                      isLoading: isLoading,
-                      onPressed: _onLoginPressed,
+                    Semantics(
+                      identifier: 'login_submit_button',
+                      child: AppButton(
+                        text: 'auth.login'.tr(),
+                        isLoading: isLoading,
+                        onPressed: isLoading ? null : _onLoginPressed,
+                      ),
                     ),
-                    SizedBox(height: AppDimensions.space16.h),
+                    SizedBox(height: AppDimensions.space12.h),
 
-                    // Quick Demo Login
-                    AppButton.outline(
-                      text: 'Đăng Nhập Nhanh (Tài Khoản Mẫu)',
-                      iconPrefix: const Icon(Icons.flash_on, size: 18),
-                      onPressed: () {
-                        context.read<AuthBloc>().add(
-                              const AuthLoginSubmitted(
-                                email: 'demo@example.com',
-                                password: 'password123',
-                              ),
-                            );
-                      },
+                    // Forgot Password & Register links
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: () =>
+                              context.push(RouteNames.forgotPassword),
+                          child: Text('auth.forgot_password'.tr()),
+                        ),
+                        TextButton(
+                          onPressed: () => context.push(RouteNames.register),
+                          child: Text('auth.register'.tr()),
+                        ),
+                      ],
                     ),
+
+                    // Quick Demo Login (chỉ hiển thị ở bản Debug & non-PROD theo DEPLOY.md)
+                    if (AppConfig.instance.useDemoAuth) ...[
+                      SizedBox(height: AppDimensions.space8.h),
+                      AppButton.outline(
+                        text: 'Đăng Nhập Nhanh (Tài Khoản Mẫu)',
+                        iconPrefix: const Icon(Icons.flash_on, size: 18),
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                context.read<AuthBloc>().add(
+                                      const AuthLoginSubmitted(
+                                        email: 'demo@example.com',
+                                        password: 'password123',
+                                      ),
+                                    );
+                              },
+                      ),
+                    ],
                   ],
                 ),
               ),

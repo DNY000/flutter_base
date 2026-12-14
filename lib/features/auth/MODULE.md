@@ -6,7 +6,7 @@
   - `LoginUseCase`
   - `AuthRepository`
   - `UserEntity`
-  - `LoginPage`
+  - `LoginPage`, `RegisterPage`, `ForgotPasswordPage`
 - **Internals:**
   - `AuthRemoteDataSource`, `AuthRemoteDataSourceImpl`
   - `AuthLocalDataSource`, `AuthLocalDataSourceImpl`

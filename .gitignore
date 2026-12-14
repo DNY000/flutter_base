@@ -179,3 +179,5 @@ $RECYCLE.BIN/
 .history/
 .temp/
 .tmp/
+/config/mobile/
+/android/.kotlin/

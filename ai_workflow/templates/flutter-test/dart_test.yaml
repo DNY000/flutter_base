@@ -1,0 +1,12 @@
+# Cấu hình runner (package:test) – đặt ở GỐC dự án. Khai báo tag để `flutter test` không cảnh báo "tag not declared".
+# Chuẩn: skill flutter-testing → references/rule-organization.md (tag, timeout, thứ tự ngẫu nhiên, quarantine).
+tags:
+  golden:           # Alchemist – chạy cả ở MR (CI so ảnh CI). Vòng lặp local nhanh: dev-test run (bỏ golden/slow/quarantine)
+  slow:             # test > ~2s (integration nhẹ, nhiều pump) – gắn `@Tags(['slow'])` đầu file; timeout nới gấp đôi
+    timeout: 2x
+  quarantine:       # test chập chờn đang chờ sửa: MR bỏ qua (-x quarantine), nightly chạy riêng và KHÔNG chặn.
+                    # Mỗi test phải có dòng lý do + người sửa ở test/QUARANTINE.md (dev-test quarantine kiểm).
+    timeout: 1x
+  network:          # test gọi HTTP THẬT tới API môi trường dev (cần mạng + config/test.env.json). Bỏ qua: TEST_SKIP_NETWORK=true (dev test/dev check thêm -x network).
+                    # Gắn `@Tags(['network'])` đầu file. Test ghi dữ liệu chỉ dùng tài khoản test riêng và dọn lại ở tearDown.
+# Cố ý KHÔNG đặt `retry:` – retry che bug thật. Chập chờn → quarantine + sửa gốc; nightly chạy lại test lỗi 1 lần và báo FLAKY.

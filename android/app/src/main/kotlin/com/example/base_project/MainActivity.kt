@@ -1,5 +1,6 @@
 package com.example.base_project
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity bắt buộc cho package local_auth (BiometricPrompt trên Android)
+class MainActivity : FlutterFragmentActivity()

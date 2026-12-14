@@ -43,6 +43,7 @@ class _ShopCatalogPageState extends State<ShopCatalogPage> {
     super.initState();
     // Tải dữ liệu ban đầu nếu chưa có
     final shopBloc = context.read<ShopBloc>();
+    _searchController.text = shopBloc.state.searchQuery;
     if (shopBloc.state.status == ShopStatus.initial) {
       shopBloc.add(const ShopFetchProductsRequested());
     }
@@ -103,6 +104,7 @@ class _ShopCatalogPageState extends State<ShopCatalogPage> {
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded, size: 18),
                               onPressed: () {
+                                _debouncer.cancel();
                                 _searchController.clear();
                                 context
                                     .read<ShopBloc>()
@@ -348,6 +350,8 @@ class _ShopCatalogPageState extends State<ShopCatalogPage> {
           final isSelected = cat == state.selectedCategory;
           return GestureDetector(
             onTap: () {
+              _debouncer.cancel();
+              _searchController.clear();
               context.read<ShopBloc>().add(ShopCategorySelected(cat));
             },
             child: AnimatedContainer(
@@ -634,30 +638,38 @@ class _ShopCatalogPageState extends State<ShopCatalogPage> {
                                 ],
                               ),
                             ),
-                            InkWell(
-                              onTap: () {
-                                context
-                                    .read<CartBloc>()
-                                    .add(CartItemAdded(product));
-                                AppSnackBar.success(
-                                  context,
-                                  'Đã thêm "${product.title}" vào giỏ hàng!',
-                                  duration: const Duration(milliseconds: 1200),
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(6.r),
-                              child: Container(
-                                padding: EdgeInsets.all(5.w),
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.primary.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(6.r),
-                                ),
-                                child: const Icon(
-                                  Icons.add_shopping_cart_rounded,
-                                  color: AppColors.primary,
-                                  size: 15,
-                                ),
+                            BlocSelector<CartBloc, CartState, bool>(
+                              selector: (cart) =>
+                                  cart.remainingStock(product) > 0,
+                              builder: (context, available) => InkWell(
+                                onTap: !available
+                                    ? null
+                                    : () {
+                                        context
+                                            .read<CartBloc>()
+                                            .add(CartItemAdded(product));
+                                        AppSnackBar.success(
+                                          context,
+                                          'Đã thêm "${product.title}" vào giỏ hàng!',
+                                          duration: const Duration(
+                                              milliseconds: 1200),
+                                        );
+                                      },
+                                borderRadius: BorderRadius.circular(6.r),
+                                child: Container(
+                                    padding: EdgeInsets.all(5.w),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(6.r),
+                                    ),
+                                    child: Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      color: available
+                                          ? AppColors.primary
+                                          : Theme.of(context).disabledColor,
+                                      size: 15,
+                                    )),
                               ),
                             ),
                           ],

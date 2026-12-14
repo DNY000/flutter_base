@@ -1,0 +1,15 @@
+# Ví dụ – đổi đuôi thành .yaml khi dùng (rồi thêm 1 dòng vào TEST_CASES.md). Mật khẩu: E2E_VAR_PASSWORD trong .devtools.env (không commit).
+# Widget cần chạm/kiểm tra phải có Semantics(identifier: 'login_email', child: ...) – Maestro KHÔNG thấy Key.
+# Cách đặt tên và bẫy: skill flutter-testing → references/tool-maestro-selectors.md
+appId: ${APP_ID}
+name: Đăng nhập tài khoản TEST
+tags:
+  - smoke
+  - regression
+---
+- launchApp:
+    clearState: true            # flow tự đứng được: luôn bắt đầu từ cài mới
+- runFlow: ../subflows/login.yaml
+- assertVisible:
+    id: "home_screen"
+- takeScreenshot: login_success

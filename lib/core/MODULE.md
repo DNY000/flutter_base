@@ -6,10 +6,10 @@
   - `DioClient`, `AuthInterceptor`, `ApiEndpoints`, `Failure`, `ServerFailure`, `NetworkFailure`
   - `ISecureStorage`, `ILocalStorage`, `IHiveStorage`, `BaseCachePolicy`
   - `sl` (Service Locator GetIt), `initDependencies()`
-  - `INotificationService`, `IAnalyticsService`, `IRemoteConfigService`, `IPermissionService`
-  - `AppLogger`, `CurrencyFormatter`, `DateFormatter`, `AppValidators`, `Debouncer`, `Throttler`
+  - `INotificationService`, `IAnalyticsService`, `IRemoteConfigService`, `IPermissionService`, `IDeepLinkService`, `DeepLinkValidator`, `IBiometricService`, `IDeviceInfoService`, `IAppReviewService`
+  - `AppLogger`, `CurrencyFormatter`, `DateFormatter`, `AppValidators`, `Debouncer`, `Throttler`, `AppVersionChecker`
 - **Internals:**
   - Implementations của Storage (`SecureStorageImpl`, `LocalStorageImpl`, `HiveStorageImpl`).
-  - Implementations của Services (`NotificationServiceImpl`, `AnalyticsServiceImpl`, `RemoteConfigServiceImpl`).
+  - Implementations của Services (`NotificationServiceImpl`, `AnalyticsServiceImpl`, `RemoteConfigServiceImpl`, `DeepLinkServiceImpl`, `BiometricServiceImpl`, `DeviceInfoServiceImpl`, `AppReviewServiceImpl`).
 - **Boundaries:**
   - `core` là tầng hạ tầng thấp nhất; **tuyệt đối không phụ thuộc vào bất kỳ feature nào** trong `lib/features/`.

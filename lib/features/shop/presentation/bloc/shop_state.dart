@@ -23,13 +23,7 @@ class ShopState extends Equatable {
   const ShopState({
     this.status = ShopStatus.initial,
     this.products = const [],
-    this.categories = const [
-      'All',
-      'beauty',
-      'fragrances',
-      'furniture',
-      'groceries'
-    ],
+    this.categories = const ['All'],
     this.selectedCategory = 'All',
     this.searchQuery = '',
     this.selectedProduct,
@@ -56,7 +50,9 @@ class ShopState extends Equatable {
       selectedCategory: selectedCategory ?? this.selectedCategory,
       searchQuery: searchQuery ?? this.searchQuery,
       selectedProduct: selectedProduct ?? this.selectedProduct,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: status == ShopStatus.loading
+          ? null
+          : errorMessage ?? this.errorMessage,
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );

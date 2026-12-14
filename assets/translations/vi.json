@@ -1,5 +1,11 @@
 {
   "app_name": "Base Project",
+  "product": {
+    "add": "Thêm vào giỏ",
+    "limit": "Đã đạt giới hạn",
+    "sold_out": "Hết hàng",
+    "unavailable": "Không thể tải sản phẩm"
+  },
   "common": {
     "ok": "Đồng ý",
     "cancel": "Hủy bỏ",
@@ -14,15 +20,27 @@
   },
   "auth": {
     "login": "Đăng nhập",
+    "register": "Đăng ký",
     "logout": "Đăng xuất",
+    "full_name": "Họ và tên",
+    "full_name_hint": "Nhập họ và tên của bạn",
     "email": "Email",
     "password": "Mật khẩu",
+    "confirm_password": "Xác nhận mật khẩu",
+    "confirm_password_hint": "Nhập lại mật khẩu",
+    "password_mismatch": "Mật khẩu xác nhận không khớp",
     "forgot_password": "Quên mật khẩu?",
+    "forgot_password_desc": "Nhập email tài khoản để nhận hướng dẫn đặt lại mật khẩu.",
+    "send_reset_link": "Gửi liên kết đặt lại",
+    "reset_email_sent": "Đã gửi hướng dẫn đặt lại mật khẩu tới email của bạn.",
+    "have_account_login": "Đã có tài khoản? Đăng nhập",
     "login_success": "Đăng nhập thành công!",
+    "register_success": "Tạo tài khoản thành công!",
     "email_hint": "Nhập địa chỉ email của bạn",
     "password_hint": "Nhập mật khẩu của bạn",
     "email_invalid": "Địa chỉ email không hợp lệ",
-    "password_invalid": "Mật khẩu phải có ít nhất 6 ký tự"
+    "password_invalid": "Mật khẩu phải có ít nhất 6 ký tự",
+    "session_expired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
   },
   "home": {
     "title": "Mẫu Dự Án Chuẩn Base",
@@ -32,5 +50,53 @@
     "language_switch": "Ngôn ngữ",
     "network_test": "Kiểm tra API Server",
     "notification_test": "Kiểm tra Thông báo"
+  },
+  "tabs": {
+    "home": "Trang chủ",
+    "shop": "Cửa hàng",
+    "cart": "Giỏ hàng",
+    "settings": "Cài đặt"
+  },
+  "onboarding": {
+    "skip": "Bỏ qua",
+    "next": "Tiếp theo",
+    "get_started": "Bắt đầu ngay",
+    "slide1_title": "Kiến trúc chuẩn Enterprise",
+    "slide1_desc": "BLoC, GoRouter, Dio và Hive CE tách lớp rõ ràng, sẵn sàng mở rộng.",
+    "slide2_title": "Nhanh & Hỗ trợ Offline",
+    "slide2_desc": "Bộ nhớ đệm thông minh, nhận diện mất mạng tức thì và giao diện thích ứng.",
+    "slide3_title": "Bảo mật & Kiểm thử sẵn sàng",
+    "slide3_desc": "Lưu token mã hóa, sinh trắc học, kiểm duyệt Deep Link và bộ test tự động."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "appearance": "Giao diện",
+    "theme_system": "Hệ thống",
+    "theme_light": "Sáng",
+    "theme_dark": "Tối",
+    "preferences": "Tùy chọn & Bảo mật",
+    "biometric_lock": "Khóa sinh trắc học",
+    "biometric_subtitle": "Dùng Face ID hoặc vân tay để bảo vệ phiên đăng nhập",
+    "biometric_unavailable": "Thiết bị không hỗ trợ xác thực sinh trắc học",
+    "biometric_reason": "Xác thực để bật khóa sinh trắc học",
+    "biometric_failed": "Xác thực sinh trắc học không thành công",
+    "about": "Thông tin ứng dụng",
+    "rate_app": "Đánh giá ứng dụng",
+    "app_version": "Phiên bản",
+    "delete_account": "Xóa tài khoản",
+    "delete_account_title": "Xóa tài khoản?",
+    "delete_account_confirm": "Thao tác này sẽ xóa vĩnh viễn tài khoản và dữ liệu phiên cục bộ. Không thể hoàn tác."
+  },
+  "system": {
+    "offline_banner": "Không có kết nối mạng",
+    "maintenance_title": "Hệ thống đang bảo trì",
+    "maintenance_message": "Hệ thống đang được nâng cấp định kỳ. Vui lòng quay lại sau.",
+    "force_update_title": "Cần cập nhật ứng dụng",
+    "force_update_message": "Vui lòng cập nhật lên phiên bản mới nhất để tiếp tục sử dụng.",
+    "update_now": "Cập nhật ngay",
+    "support_hotline": "Tổng đài hỗ trợ",
+    "not_found_title": "404 - Không Tìm Thấy Trang",
+    "not_found_message": "Đường dẫn không tồn tại",
+    "back_home": "Về Trang Chủ"
   }
 }

@@ -1,0 +1,15 @@
+# Ví dụ: chỉ đăng nhập NẾU đang ở màn đăng nhập (phiên dev-perf/hot reload đã đăng nhập sẵn thì bỏ qua) – đổi đuôi thành .yaml khi dùng.
+appId: ${APP_ID}
+name: Vào Home dù đã đăng nhập hay chưa
+tags:
+  - regression
+---
+- launchApp:
+    stopApp: false              # KHÔNG kill app – giữ kết nối hot reload và phiên đăng nhập
+- runFlow:
+    when:
+      visible:
+        id: "login_email"
+    file: ../subflows/login.yaml
+- assertVisible:
+    id: "home_screen"

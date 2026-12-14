@@ -4,18 +4,37 @@
  * ==============================================================================
  */
 
+import 'dart:async';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import '../config/app_config.dart';
 import '../utils/logger.dart';
 
 abstract class IRemoteConfigService {
+  Stream<void> get changes;
   Future<void> initialize();
+  Future<void> dispose();
   Future<bool> fetchAndActivate();
 }
 
 class RemoteConfigServiceImpl implements IRemoteConfigService {
   final FirebaseRemoteConfig? _remoteConfig;
   final bool isDebug;
+  final _changes = StreamController<void>.broadcast();
+  StreamSubscription<RemoteConfigUpdate>? _subscription;
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  void _apply() {
+    if (_changes.isClosed) return;
+    AppConfig.updateFromFirebase(_instance);
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _subscription?.cancel();
+    await _changes.close();
+  }
 
   RemoteConfigServiceImpl({
     FirebaseRemoteConfig? remoteConfig,
@@ -42,16 +61,20 @@ class RemoteConfigServiceImpl implements IRemoteConfigService {
       // 2. Gán giá trị mặc định từ AppConfig.instance
       await _instance.setDefaults(AppConfig.instance.toDefaultsMap());
 
-      // 3. Tải data từ Firebase và cập nhật vào AppConfig.instance
-      await fetchAndActivate();
-
-      // 4. Lắng nghe cập nhật thời gian thực
-      _instance.onConfigUpdated.listen((event) async {
-        await _instance.activate();
-        AppConfig.updateFromFirebase(_instance);
-        AppLogger.info(
-            '⚙️ [REMOTE CONFIG] Tự động cập nhật AppConfig từ xa cho keys: ${event.updatedKeys}');
-      });
+      // Read the last activated values without a network round trip.
+      await _instance.ensureInitialized();
+      _apply();
+      await _subscription?.cancel();
+      _subscription = _instance.onConfigUpdated.listen((_) async {
+        try {
+          await _instance.activate();
+          _apply();
+        } catch (error) {
+          AppLogger.error('Remote Config activation: $error');
+        }
+      },
+          onError: (Object error) =>
+              AppLogger.error('Remote Config stream: $error'));
     } catch (e) {
       AppLogger.error('⚙️ [REMOTE CONFIG] Lỗi khởi tạo Remote Config: $e');
     }
@@ -61,7 +84,7 @@ class RemoteConfigServiceImpl implements IRemoteConfigService {
   Future<bool> fetchAndActivate() async {
     try {
       final updated = await _instance.fetchAndActivate();
-      AppConfig.updateFromFirebase(_instance);
+      _apply();
       AppLogger.info(
           '⚙️ [REMOTE CONFIG] Đã cập nhật data Firebase vào AppConfig.instance.');
       return updated;

@@ -3,8 +3,9 @@
 - **Responsibility:** Điểm cấu hình cấp ứng dụng và vỏ khung hiển thị (Presentation Shell), bao gồm quản lý điều hướng (`router`), Design System Tokens (`theme`), các hằng số tĩnh (`constants`), và Widget gốc khởi chạy (`app.dart`).
 - **Public API:**
   - `MyApp` (Root Widget)
-  - `AppRouter`, `RouteNames`, `GoRouterRefreshStream`
-  - `AppTheme`, `AppColors`, `AppTypography`, `AppDimensions`
+  - `AppRouter`, `RouteNames`, `GoRouterRefreshStream`, `MainShellPage`
+  - `AppSettingsCubit`, `AppSettingsState`
+  - `AppTheme`, `AppTokens`, `AppColors`, `AppTypography`, `AppDimensions`
   - `AppConstants`
 - **Internals:**
   - `_MyAppState`

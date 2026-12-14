@@ -18,6 +18,7 @@
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';
@@ -31,15 +32,54 @@ import 'core/utils/logger.dart';
 import 'firebase_options.dart';
 
 void main() async {
+  final startup = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Khởi tạo cấu hình môi trường ban đầu
-  AppConfig.init(environment: Environment.dev);
+  // 1. Khởi tạo cấu hình môi trường từ --dart-define (mặc định DEV)
+  const rawEnvironment = String.fromEnvironment(
+    'ENVIRONMENT',
+    defaultValue: 'DEV',
+  );
+  const customBaseUrl = String.fromEnvironment('API_BASE_URL');
+  final environment = AppConfig.parseEnvironment(rawEnvironment);
+  final endpoint = Uri.tryParse(customBaseUrl);
+  const projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  if ((!kDebugMode || environment != Environment.dev) &&
+      (endpoint == null ||
+          endpoint.scheme != 'https' ||
+          endpoint.host.isEmpty ||
+          projectId.isEmpty ||
+          (defaultTargetPlatform == TargetPlatform.iOS &&
+              !RegExp(r'^[0-9]+$').hasMatch(AppConfig.appStoreId)))) {
+    runApp(const MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child:
+                    Text('Thiếu cấu hình môi trường. Xem docs/RELEASE.md.')))));
+    return;
+  }
+  AppConfig.init(
+    environment: environment,
+    customBaseUrl: customBaseUrl.isNotEmpty ? customBaseUrl : null,
+  );
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    AppLogger.info(
+        'Bootstrap to first frame: ${startup.elapsedMilliseconds}ms');
+  });
 
   // 2. Khởi tạo Firebase Core
   try {
     await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
+      options: projectId.isEmpty
+          ? DefaultFirebaseOptions.currentPlatform
+          : const FirebaseOptions(
+              projectId: projectId,
+              appId: String.fromEnvironment('FIREBASE_APP_ID'),
+              apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
+              messagingSenderId: String.fromEnvironment('FIREBASE_SENDER_ID'),
+              storageBucket: String.fromEnvironment('FIREBASE_BUCKET'),
+            ),
     );
     AppLogger.info('🔥 [FIREBASE] Khởi tạo Firebase Core thành công.');
   } catch (e) {

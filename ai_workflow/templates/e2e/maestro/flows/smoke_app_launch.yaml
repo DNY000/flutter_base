@@ -1,0 +1,14 @@
+# Smoke: app mở được, KHÔNG crash và HIỆN màn đầu tiên. APP_ID lấy từ E2E_APP_ID_IOS / E2E_APP_ID_ANDROID.
+# TODO (bắt buộc): đặt E2E_VAR_HOME_ID=<id Semantics gốc màn đầu> trong .devtools.env (xem id: dev e2e ids --live).
+#   Chưa đặt thì flow FAIL ở extendedWaitUntil với id "TODO_set_E2E_VAR_HOME_ID" – cố ý: chỉ launchApp + chụp ảnh thì PASS cả khi màn trắng (G-015).
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: ${HOME_ID || "TODO_set_E2E_VAR_HOME_ID"}
+    timeout: 30000
+- takeScreenshot: app_launch

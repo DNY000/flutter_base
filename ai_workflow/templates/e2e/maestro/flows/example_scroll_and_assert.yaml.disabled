@@ -1,0 +1,26 @@
+# Ví dụ: danh sách dài (ListView.builder chỉ dựng phần nhìn thấy) → cuộn tới khi thấy bằng id, rồi thao tác – đổi đuôi thành .yaml khi dùng.
+appId: ${APP_ID}
+name: Cuộn danh sách và mở một mục
+tags:
+  - regression
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "login_email"
+    file: ../subflows/login.yaml
+- scrollUntilVisible:
+    element:
+      id: "home_item_30"        # id có khoá ổn định (home_item_${item.id}); không dùng chỉ số
+    timeout: 30000
+- tapOn:
+    id: "home_item_30"
+- extendedWaitUntil:
+    visible:
+      id: "item_detail_screen"
+    timeout: 10000
+- back
+- assertVisible:
+    id: "home_screen"

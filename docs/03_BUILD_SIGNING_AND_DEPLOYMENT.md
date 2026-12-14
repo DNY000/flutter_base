@@ -1,3 +1,5 @@
+> Quy trình mobile hiện tại nằm trong [RELEASE.md](RELEASE.md). Các ví dụ Gradle, Flutter CLI và CI cũ bên dưới thiếu cấu hình Firebase và API theo môi trường.
+
 # 📦 Hướng Dẫn Ký Số, Đóng Gói Ứng Dụng & Thiết Lập CI/CD (Build, Signing & Deployment)
 
 Tài liệu này hướng dẫn chi tiết quy trình ký số bảo mật (App Signing), đóng gói bộ cài đặt (APK, AAB, IPA) sẵn sàng cho **Google Play Store**, **Apple App Store**, và thiết lập đường ống tích hợp liên tục **CI/CD Pipeline**.

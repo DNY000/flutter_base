@@ -1,0 +1,28 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'items_cubit.dart';
+import 'items_state.dart';
+
+class ItemsScreen extends StatelessWidget {
+  const ItemsScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: BlocConsumer<ItemsCubit, ItemsState>(
+        listenWhen: (p, c) => c.status == ItemsStatus.failure,
+        listener: (context, s) => ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Lỗi tải'))),
+        builder: (context, s) => switch (s.status) {
+          ItemsStatus.initial => ElevatedButton(
+              onPressed: () => context.read<ItemsCubit>().load(),
+              child: const Text('Tải')),
+          ItemsStatus.loading => const CircularProgressIndicator(),
+          ItemsStatus.failure => const Text('failure'),
+          ItemsStatus.success => s.items.isEmpty
+              ? const Text('empty')
+              : ListView(children: [for (final i in s.items) Text(i)]),
+        },
+      ),
+    );
+  }
+}

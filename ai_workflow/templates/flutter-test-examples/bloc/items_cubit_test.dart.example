@@ -1,0 +1,85 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/test_api_server.dart';
+import 'item_repository.dart';
+import 'items_cubit.dart';
+import 'items_state.dart';
+
+// Test THẬT: ItemsCubit THẬT + ItemRepository THẬT + HTTP THẬT. Chỉ NGUỒN DỮ LIỆU (TestApiServer) quyết định loading/empty/error/data.
+// Dự án thật: đặt API_BASE_URL (dart-define) để trỏ tới API dev; test gắn @Tags(['network']).
+void main() {
+  group(ItemsCubit, () {
+    late TestApiServer api;
+    setUp(() async => api = await TestApiServer.start());
+    tearDown(() => api.close());
+
+    ItemsCubit build() => ItemsCubit(ItemRepository(resolveApiBaseUrl()));
+
+    test('trạng thái ban đầu là initial', () {
+      final cubit = build();
+      addTearDown(cubit.close);
+      expect(cubit.state, const ItemsState());
+    });
+
+    blocTest<ItemsCubit, ItemsState>(
+      'data: loading rồi success với dữ liệu server trả về',
+      setUp: () => api.respond('GET', '/items', json: ['a', 'b']),
+      build: build,
+      act: (c) => c.load(), // act TRẢ Future → blocTest chờ HTTP thật xong rồi mới đóng cubit; không cần tham số wait
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.success, items: ['a', 'b']),
+      ],
+      verify: (_) => expect(api.requests.map((r) => '${r.method} ${r.path}'), ['GET /items']),
+    );
+
+    blocTest<ItemsCubit, ItemsState>(
+      'empty: server trả danh sách rỗng → success với items rỗng',
+      setUp: () => api.respond('GET', '/items', json: <String>[]),
+      build: build,
+      act: (c) => c.load(),
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.success),
+      ],
+    );
+
+    blocTest<ItemsCubit, ItemsState>(
+      'error: server trả 500 → loading rồi failure',
+      setUp: () => api.respond('GET', '/items', status: 500, json: {'error': 'boom'}),
+      build: build,
+      act: (c) => c.load(),
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.failure),
+      ],
+    );
+
+    blocTest<ItemsCubit, ItemsState>(
+      'error: JSON hỏng → failure (không crash)',
+      setUp: () => api.respond('GET', '/items', json: '{"items": [oops'),
+      build: build,
+      act: (c) => c.load(),
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.failure),
+      ],
+    );
+
+    blocTest<ItemsCubit, ItemsState>(
+      'load lại từ success: loading rồi dữ liệu mới (đi tới success bằng đường thật, không seed)',
+      setUp: () => api.respond('GET', '/items', json: ['cũ']),
+      build: build,
+      act: (c) async {
+        await c.load(); // lần đầu: loading → success(cũ)
+        api.respond('GET', '/items', json: ['n']);
+        await c.load(); // lần hai: loading → success(n)
+      },
+      skip: 2, // bỏ hai state của lần đầu
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.success, items: ['n']),
+      ],
+    );
+  });
+}

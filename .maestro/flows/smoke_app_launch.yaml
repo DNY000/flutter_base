@@ -1,0 +1,11 @@
+appId: com.example.base_project
+tags:
+  - smoke
+  - regression
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Bỏ qua|Skip|Đăng nhập|Login"
+    timeout: 15000
+- takeScreenshot: smoke_app_launch

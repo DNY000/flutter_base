@@ -1,0 +1,18 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+/// Repository THẬT: gọi API qua HTTP. Test không thay lớp này – chỉ trỏ [baseUrl] tới máy chủ thử (TestApiServer) hoặc API dev.
+class ItemRepository {
+  ItemRepository(this.baseUrl, {http.Client? client}) : _client = client ?? http.Client();
+  final String baseUrl;
+  final http.Client _client;
+
+  /// Đóng client (đóng kết nối keep-alive). Cubit/Bloc gọi khi `close()` – tránh timer treo trong widget test.
+  void close() => _client.close();
+
+  Future<List<String>> fetch() async {
+    final res = await _client.get(Uri.parse('$baseUrl/items'));
+    if (res.statusCode != 200) throw http.ClientException('HTTP ${res.statusCode}', res.request?.url);
+    return (jsonDecode(res.body) as List<dynamic>).cast<String>(); // JSON hỏng → FormatException (cũng là lỗi thật)
+  }
+}

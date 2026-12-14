@@ -1,0 +1,4 @@
+# Cấu hình workspace Maestro (dev-e2e run chạy cả thư mục .maestro/)
+# Chỉ flows/** là test; subflows/ và scripts/ là phần dùng lại, không chạy riêng.
+flows:
+  - "flows/**"

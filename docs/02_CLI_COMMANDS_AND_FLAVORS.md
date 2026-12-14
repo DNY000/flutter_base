@@ -20,18 +20,19 @@ Dự án hỗ trợ 3 môi trường chạy độc lập được quản lý b�
 
 | Môi trường | Cờ truyền vào (`--dart-define`) | API Base URL Mặc Định | Bật Logger / Debug |
 | :--- | :--- | :--- | :--- |
-| **DEV** | `ENVIRONMENT=DEV` | `https://api-dev.example.com/v1` | ✅ Bật |
-| **STAGING** | `ENVIRONMENT=STAGING` | `https://api-staging.example.com/v1` | ✅ Bật |
-| **PROD** | `ENVIRONMENT=PROD` | `https://api.example.com/v1` | ❌ Tắt |
+| **DEV** | `ENVIRONMENT=DEV` | Demo khi debug và thiếu URL | ✅ Bật |
+| **STAGING** | `ENVIRONMENT=STAGING` | Bắt buộc HTTPS | ✅ Bật |
+| **PROD** | `ENVIRONMENT=PROD` | Bắt buộc HTTPS | ❌ Tắt |
 
 ### Các biến cấu hình bổ sung có thể truyền qua CLI:
 * `API_BASE_URL`: Ghi đè Base URL của API (Ví dụ: `https://my-custom-api.com/v1`).
-* `ENABLE_MOCK_DATA`: Bật/tắt dữ liệu giả định cục bộ (`true` hoặc `false`).
-* `APP_NAME`: Tên ứng dụng hiển thị tùy chỉnh.
+* Dùng `tool/rename.mjs` để đổi tên hiển thị và định danh ứng dụng.
 
 ---
 
-## 2. Lệnh Chạy Ứng Dụng (Run Commands)
+## 2. Chạy DEV và đóng gói mobile
+
+Xem [cấu hình theo môi trường](RELEASE.md) trước khi build STAGING/PROD.
 
 ### 2.1. Chạy trên môi trường Phát triển (DEV)
 ```bash
@@ -40,12 +41,12 @@ flutter run --dart-define=ENVIRONMENT=DEV
 
 ### 2.2. Chạy trên môi trường Thử nghiệm (STAGING)
 ```bash
-flutter run --dart-define=ENVIRONMENT=STAGING
+node tool/mobile.mjs staging android
 ```
 
 ### 2.3. Chạy trên môi trường Thực tế (PROD) ở chế độ Release
 ```bash
-flutter run --release --dart-define=ENVIRONMENT=PROD
+node tool/mobile.mjs prod android
 ```
 
 ### 2.4. Chạy kèm ghi đè biến URL cụ thể

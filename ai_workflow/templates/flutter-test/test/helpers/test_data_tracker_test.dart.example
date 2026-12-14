@@ -1,0 +1,94 @@
+// Mẫu test cho helper test_data_tracker.dart. Dùng: đổi đuôi thành .dart (đặt cạnh helper) rồi chạy `flutter test`.
+// Máy chủ DELETE là TestApiServer THẬT (HTTP loopback) – không mock client.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'test_api_server.dart';
+import 'test_data_tracker.dart';
+
+Future<void> _httpDelete(String url) async {
+  final client = HttpClient();
+  try {
+    final res = await (await client.deleteUrl(Uri.parse(url))).close();
+    await res.drain<void>();
+    if (res.statusCode >= 300) throw HttpException('HTTP ${res.statusCode}', uri: Uri.parse(url));
+  } finally {
+    client.close(force: true);
+  }
+}
+
+void main() {
+  group('TestDataTracker + TestApiServer', () {
+    late TestApiServer server;
+    setUp(() async => server = await TestApiServer.start());
+    tearDown(() => server.close());
+
+    test('cleanUp xoá theo thứ tự ngược và là idempotent', () async {
+      server.respond('DELETE', '/items/1', status: 204);
+      server.respond('DELETE', '/items/2', status: 204);
+      final tracker = TestDataTracker();
+      tracker.track('item 1', () => _httpDelete('${server.baseUrl}/items/1'));
+      tracker.track('item 2', () => _httpDelete('${server.baseUrl}/items/2'));
+      expect(tracker.pending, 2);
+
+      await tracker.cleanUp();
+      expect(server.requests.map((r) => '${r.method} ${r.path}'), ['DELETE /items/2', 'DELETE /items/1']);
+      expect(tracker.pending, 0);
+
+      await tracker.cleanUp(); // lần hai: không xoá lại
+      expect(server.requests, hasLength(2));
+    });
+
+    test('một hàm xoá lỗi thì vẫn xoá tiếp và báo tổng hợp tài nguyên còn sót', () async {
+      server.respond('DELETE', '/items/1', status: 204);
+      server.respond('DELETE', '/items/2', status: 500);
+      server.respond('DELETE', '/items/3', status: 204);
+      final tracker = TestDataTracker();
+      for (final id in [1, 2, 3]) {
+        tracker.track('item $id', () => _httpDelete('${server.baseUrl}/items/$id'));
+      }
+
+      await expectLater(
+        tracker.cleanUp(),
+        throwsA(isA<TestDataCleanupException>().having((e) => e.leftovers, 'leftovers', [contains('item 2')])),
+      );
+      expect(server.requests.map((r) => r.path), ['/items/3', '/items/2', '/items/1']); // item 1 vẫn được xoá
+      expect(tracker.pending, 0);
+    });
+  });
+
+  group('useTestDataTracker', () {
+    var cleaned = false;
+    test('đăng ký xoá trong test body', () {
+      final tracker = useTestDataTracker();
+      tracker.track('item 9', () async => cleaned = true);
+      expect(cleaned, isFalse); // chưa dọn trong lúc test chạy
+    });
+    // tearDown của test trên đã gọi cleanUp tự động
+    tearDownAll(() => expect(cleaned, isTrue));
+  });
+
+  test('testName có tiền tố nhận diện, isTestName lọc đúng', () {
+    final a = testName('item');
+    expect(a, startsWith('test-'));
+    expect(a, endsWith('-item'));
+    expect(isTestName(a), isTrue);
+    expect(isTestName('item thật của khách'), isFalse);
+    expect(isTestName('test-item'), isFalse);
+  });
+
+  test('sweepLeftovers chỉ xoá tên test đã cũ, bỏ qua tên mới và tên không phải test', () async {
+    final old = testNameAt('cu', DateTime.now().subtract(const Duration(hours: 10)));
+    final fresh = testName('moi');
+    const real = 'du-lieu-that';
+    final deleted = <String>[];
+
+    final result = await sweepLeftovers(
+      list: () async => [old, fresh, real],
+      delete: (n) async => deleted.add(n),
+    );
+    expect(result, [old]);
+    expect(deleted, [old]);
+  });
+}

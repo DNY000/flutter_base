@@ -30,14 +30,32 @@ jobs:
       - name: 📦 Install Dependencies
         run: flutter pub get
 
-      - name: 🔨 Build Android App Bundle (.aab)
-        run: flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols
+      - name: Build signed Android App Bundle
+        env:
+          MOBILE_CONFIG: ${{ secrets.PROD_MOBILE_CONFIG }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.PROD_GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -eu
+          : "${ANDROID_STORE_PASSWORD:?} ${ANDROID_KEY_PASSWORD:?} ${ANDROID_KEY_ALIAS:?}"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          printf '%s' "${ANDROID_KEYSTORE_BASE64:?}" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          node tool/mobile.mjs prod android
 
       - name: 📦 Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-app-bundle
           path: build/app/outputs/bundle/release/*.aab
+
+      - name: 🧬 Upload Android Debug Symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-symbols
+          path: build/app/outputs/symbols/
 
   build-ios:
     name: Build iOS Runner
@@ -57,11 +75,19 @@ jobs:
       - name: 📦 Install Dependencies
         run: flutter pub get
 
-      - name: 🔨 Build iOS IPA (No-codesign for CI artifact)
-        run: flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/ios/outputs/symbols
+      - name: Build unsigned iOS Runner
+        env:
+          MOBILE_CONFIG: ${{ secrets.PROD_MOBILE_CONFIG }}
+        run: node tool/mobile.mjs prod ios --unsigned
 
       - name: 📦 Upload iOS Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ios-runner-payload
           path: build/ios/iphoneos/Runner.app
+
+      - name: 🧬 Upload iOS Debug Symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-debug-symbols
+          path: build/ios/outputs/symbols/

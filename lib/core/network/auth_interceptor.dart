@@ -7,15 +7,20 @@ import '../storage/secure_storage.dart';
 import '../utils/logger.dart';
 import 'api_endpoints.dart';
 
+typedef SessionExpiredCallback = void Function();
+
 class AuthInterceptor extends QueuedInterceptor {
   final ISecureStorage _secureStorage;
   final Dio _dio;
+  final SessionExpiredCallback? _onSessionExpired;
 
   AuthInterceptor({
     required ISecureStorage secureStorage,
     required Dio dio,
+    SessionExpiredCallback? onSessionExpired,
   })  : _secureStorage = secureStorage,
-        _dio = dio;
+        _dio = dio,
+        _onSessionExpired = onSessionExpired;
 
   @override
   Future<void> onRequest(
@@ -25,6 +30,7 @@ class AuthInterceptor extends QueuedInterceptor {
     // Không đính kèm token cho các endpoint public
     if (options.path.contains(ApiEndpoints.login) ||
         options.path.contains(ApiEndpoints.register) ||
+        options.path.contains(ApiEndpoints.forgotPassword) ||
         options.path.contains(ApiEndpoints.refreshToken)) {
       return handler.next(options);
     }
@@ -45,6 +51,7 @@ class AuthInterceptor extends QueuedInterceptor {
     final path = err.requestOptions.path;
     final isPublicPath = path.contains(ApiEndpoints.login) ||
         path.contains(ApiEndpoints.register) ||
+        path.contains(ApiEndpoints.forgotPassword) ||
         path.contains(ApiEndpoints.refreshToken);
 
     // Không kích hoạt refresh token nếu request bị 401 là public route (vd: nhập sai mật khẩu khi login)
@@ -94,20 +101,25 @@ class AuthInterceptor extends QueuedInterceptor {
               return handler.resolve(retryResponse);
             } else {
               AppLogger.e('Refresh token response missing access token');
-              await _secureStorage.clearAll();
+              await _clearSessionAndNotify();
             }
           } else {
-            await _secureStorage.clearAll();
+            await _clearSessionAndNotify();
           }
         } catch (e) {
           AppLogger.e('Failed to refresh token: $e');
-          await _secureStorage.clearAll();
+          await _clearSessionAndNotify();
         }
       } else {
-        await _secureStorage.clearAll();
+        await _clearSessionAndNotify();
       }
     }
 
     return handler.next(err);
+  }
+
+  Future<void> _clearSessionAndNotify() async {
+    await _secureStorage.clearAll();
+    _onSessionExpired?.call();
   }
 }

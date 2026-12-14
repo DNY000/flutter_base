@@ -14,6 +14,7 @@
  */
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:flutter/foundation.dart';
 
 enum Environment { dev, staging, prod }
 
@@ -33,6 +34,9 @@ class AppConfig {
   final bool enableAnalytics;
   final List<String> sslFingerprints;
 
+  bool get useDemoAuth =>
+      kDebugMode && environment == Environment.dev && apiBaseUrl.isEmpty;
+  static const appStoreId = String.fromEnvironment('APP_STORE_ID');
   static AppConfig? _instance;
   static AppConfig get instance => _instance ?? defaultDev;
 
@@ -57,7 +61,7 @@ class AppConfig {
   static AppConfig get defaultDev => const AppConfig(
         environment: Environment.dev,
         appName: 'Base App [DEV]',
-        apiBaseUrl: 'https://api-dev.example.com/v1',
+        apiBaseUrl: '',
         enableLogging: true,
         enableCrashlytics: false,
         enableAnalytics: false,
@@ -66,7 +70,7 @@ class AppConfig {
   static AppConfig get defaultStaging => const AppConfig(
         environment: Environment.staging,
         appName: 'Base App [STAGING]',
-        apiBaseUrl: 'https://api-staging.example.com/v1',
+        apiBaseUrl: '',
         enableLogging: true,
         enableCrashlytics: true,
         enableAnalytics: true,
@@ -75,14 +79,27 @@ class AppConfig {
   static AppConfig get defaultProd => const AppConfig(
         environment: Environment.prod,
         appName: 'Base App',
-        apiBaseUrl: 'https://api.example.com/v1',
+        apiBaseUrl: '',
         enableLogging: false,
         enableCrashlytics: true,
         enableAnalytics: true,
-        sslFingerprints: [
-          'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD',
-        ],
       );
+
+  /// Chuyển đổi chuỗi `--dart-define=ENVIRONMENT=...` sang [Environment] an toàn.
+  static Environment parseEnvironment(String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'prod':
+      case 'production':
+        return Environment.prod;
+      case 'staging':
+      case 'stg':
+        return Environment.staging;
+      case 'dev':
+      case 'development':
+      default:
+        return Environment.dev;
+    }
+  }
 
   /// Khởi tạo cấu hình ban đầu
   static void init({
@@ -112,25 +129,10 @@ class AppConfig {
   static void updateFromFirebase(FirebaseRemoteConfig rc) {
     if (_instance == null) return;
 
-    final envString = rc.getString('app_environment').trim().toLowerCase();
-    Environment? remoteEnv;
-    if (envString == 'prod' || envString == 'production') {
-      remoteEnv = Environment.prod;
-    } else if (envString == 'staging') {
-      remoteEnv = Environment.staging;
-    } else if (envString == 'dev' || envString == 'development') {
-      remoteEnv = Environment.dev;
-    }
-
-    final remoteApiBaseUrl = rc.getString('api_base_url');
     final remoteAppName = rc.getString('app_name');
 
     _instance = _instance!.copyWith(
-      environment: remoteEnv ?? _instance!.environment,
       appName: remoteAppName.isNotEmpty ? remoteAppName : _instance!.appName,
-      apiBaseUrl: remoteApiBaseUrl.isNotEmpty
-          ? remoteApiBaseUrl
-          : _instance!.apiBaseUrl,
       minAppVersion: rc.getString('min_app_version').isNotEmpty
           ? rc.getString('min_app_version')
           : _instance!.minAppVersion,

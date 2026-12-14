@@ -1,0 +1,25 @@
+# MẪU (đang tắt, giống logout.yaml.disabled): id login_email/login_password/login_submit/home_screen là giả định – đổi theo màn đăng nhập của dự án rồi BỎ đuôi .disabled
+# (để `dev e2e lint` không báo id chưa có trong lib/ ngay trên dự án mới).
+# Subflow: đăng nhập bằng tài khoản TEST. Gọi từ flow:   - runFlow: ../subflows/login.yaml
+# Biến EMAIL / PASSWORD lấy từ E2E_VAR_EMAIL / E2E_VAR_PASSWORD (.devtools.env, không commit); subflow dùng chung biến của flow gọi.
+# id (Semantics identifier) đổi theo màn hình đăng nhập của dự án: login_email, login_password, login_submit, home_screen.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:            # sau launchApp/clearState app chưa dựng xong → chờ phần tử đầu tiên theo điều kiện
+    visible:
+      id: "login_email"
+    timeout: 20000
+- tapOn:
+    id: "login_email"
+- inputText: ${EMAIL}
+- pressKey: Enter               # đóng bàn phím – `hideKeyboard` LỖI trên iOS với Flutter TextField (đã kiểm chứng)
+- tapOn:
+    id: "login_password"
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- tapOn:
+    id: "login_submit"
+- extendedWaitUntil:            # assert màn hình ĐÍCH, không phải "ô nhập đã hết chữ gợi ý" (G-015)
+    visible:
+      id: "home_screen"
+    timeout: 20000

@@ -1,5 +1,11 @@
 {
   "app_name": "Base Project",
+  "product": {
+    "add": "Add to cart",
+    "limit": "Stock limit reached",
+    "sold_out": "Out of stock",
+    "unavailable": "Unable to load product"
+  },
   "common": {
     "ok": "OK",
     "cancel": "Cancel",
@@ -14,15 +20,27 @@
   },
   "auth": {
     "login": "Login",
+    "register": "Create Account",
     "logout": "Logout",
+    "full_name": "Full Name",
+    "full_name_hint": "Enter your full name",
     "email": "Email",
     "password": "Password",
+    "confirm_password": "Confirm Password",
+    "confirm_password_hint": "Re-enter your password",
+    "password_mismatch": "Passwords do not match",
     "forgot_password": "Forgot Password?",
+    "forgot_password_desc": "Enter your account email to receive password reset instructions.",
+    "send_reset_link": "Send Reset Link",
+    "reset_email_sent": "Password reset instructions have been sent to your email.",
+    "have_account_login": "Already have an account? Login",
     "login_success": "Login successful!",
+    "register_success": "Account created successfully!",
     "email_hint": "Enter your email",
     "password_hint": "Enter your password",
     "email_invalid": "Invalid email address",
-    "password_invalid": "Password must be at least 6 characters"
+    "password_invalid": "Password must be at least 6 characters",
+    "session_expired": "Your session has expired. Please log in again."
   },
   "home": {
     "title": "Base Architecture Showcase",
@@ -32,5 +50,53 @@
     "language_switch": "Language",
     "network_test": "Test Network API",
     "notification_test": "Test Local Notification"
+  },
+  "tabs": {
+    "home": "Home",
+    "shop": "Shop",
+    "cart": "Cart",
+    "settings": "Settings"
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "get_started": "Get Started",
+    "slide1_title": "Clean Enterprise Architecture",
+    "slide1_desc": "Modular BLoC, GoRouter, Dio, and Hive CE ready for scalable mobile apps.",
+    "slide2_title": "Fast & Offline-First",
+    "slide2_desc": "Smart caching, connectivity awareness, and responsive layouts across screens.",
+    "slide3_title": "Security & Quality Built-In",
+    "slide3_desc": "Secure token storage, biometric auth, deep-link validation, and automated tests."
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "theme_system": "System",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "preferences": "Preferences & Security",
+    "biometric_lock": "Biometric Authentication",
+    "biometric_subtitle": "Use Face ID or fingerprint to protect your session",
+    "biometric_unavailable": "Biometric authentication is not available on this device",
+    "biometric_reason": "Authenticate to enable biometric lock",
+    "biometric_failed": "Biometric authentication failed",
+    "about": "About",
+    "rate_app": "Rate This App",
+    "app_version": "App Version",
+    "delete_account": "Delete Account",
+    "delete_account_title": "Delete Account?",
+    "delete_account_confirm": "This action permanently deletes your account and clears local session data. This cannot be undone."
+  },
+  "system": {
+    "offline_banner": "No internet connection",
+    "maintenance_title": "Scheduled Maintenance",
+    "maintenance_message": "The system is currently undergoing maintenance. Please check back soon.",
+    "force_update_title": "Update Required",
+    "force_update_message": "A newer version of the app is required to continue.",
+    "update_now": "Update Now",
+    "support_hotline": "Support Hotline",
+    "not_found_title": "404 - Page Not Found",
+    "not_found_message": "The requested path does not exist",
+    "back_home": "Back to Home"
   }
 }

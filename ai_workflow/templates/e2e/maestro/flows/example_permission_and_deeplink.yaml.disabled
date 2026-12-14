@@ -1,0 +1,17 @@
+# Ví dụ: cấp quyền trước khi mở app (khỏi dính dialog hệ thống) + mở thẳng màn hình bằng deep link – đổi đuôi thành .yaml khi dùng.
+# Scheme/đường dẫn theo dự án (skill flutter-push-deeplink). Chỉ dùng deep link khi app thật sự hỗ trợ.
+appId: ${APP_ID}
+name: Deep link tới màn chi tiết
+tags:
+  - regression
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow                # hoặc từng quyền: notifications: allow, location: allow, camera: allow
+- runFlow: ../subflows/login.yaml
+- openLink: "myapp://items/42"   # đổi scheme + đường dẫn
+- extendedWaitUntil:
+    visible:
+      id: "item_detail_screen"
+    timeout: 10000

@@ -1,42 +1,39 @@
 /*
  * ==============================================================================
  * [AppRouter]
- * 
+ *
  * 🇻🇳 TIẾNG VIỆT:
- * - Chức năng: Quản trị luồng điều hướng của toàn bộ ứng dụng sử dụng [GoRouter].
- * - Tính năng đặc biệt:
- *   1. **Auth Guard & Reactive Redirect**: Lắng nghe trạng thái của `AuthBloc` thông qua
- *      `GoRouterRefreshStream`. Tự động chuyển hướng (redirect) khi người dùng Đăng nhập,
- *      Đăng xuất, hoặc phiên làm việc hết hạn.
- *   2. **Bảo vệ Route (Protected Routes)**: Chặn người dùng chưa đăng nhập truy cập vào 
- *      các màn hình nhạy cảm (`/home`, `/profile`, v.v.) và chuyển về `/login`.
- *   3. **Tránh lặp Auth**: Chuyển hướng người dùng đã đăng nhập từ `/login` thẳng vào `/home`.
- *   4. **Page Transitions**: Thiết lập hiệu ứng chuyển cảnh mượt mà giữa các trang.
- * 
+ * - Quản trị điều hướng tập trung với [GoRouter]:
+ *   1. Auth Guard & Reactive Redirect lắng nghe [AuthBloc].
+ *   2. [StatefulShellRoute.indexedStack] cho Bottom Navigation Bar giữ nguyên state từng tab.
+ *   3. Tích hợp [AnalyticsNavigatorObserver] tự động ghi nhận screen views.
+ *   4. Trang 404 tuân thủ ThemeData & l10n.
+ *
  * 🇬🇧 ENGLISH:
- * - Purpose: Manages declarative routing and navigation with [GoRouter].
- * - Key Features:
- *   1. **Auth Guard & Reactive Redirect**: Listens to `AuthBloc` state changes via
- *      `GoRouterRefreshStream` to dynamically re-evaluate redirect rules.
- *   2. **Protected Routes**: Automatically redirects unauthenticated users to `/login`.
- *   3. **No-auth Redirection**: Redirects authenticated users from `/login` to `/home`.
- *   4. **Custom Page Transitions**: Smooth slide/fade transitions across pages.
+ * - Declarative GoRouter setup with Auth Guard, persistent bottom navigation shell,
+ *   and automatic screen-view analytics tracking.
  * ==============================================================================
  */
 
 import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/di/injection_container.dart';
+import '../../core/services/analytics_navigator_observer.dart';
+import '../../core/services/analytics_service.dart';
+import '../../core/storage/local_storage.dart';
 import '../../core/utils/logger.dart';
-import '../../features/auth/presentation/bloc/auth_bloc.dart';
-import '../../features/auth/presentation/bloc/auth_state.dart';
-import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/auth.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/shop/domain/entities/product_entity.dart';
-import '../../features/shop/presentation/pages/cart_page.dart';
-import '../../features/shop/presentation/pages/product_detail_page.dart';
-import '../../features/shop/presentation/pages/shop_catalog_page.dart';
+import '../../features/onboarding/onboarding.dart';
+import '../../features/settings/settings.dart';
+import '../../features/shop/shop.dart';
+import 'main_shell_page.dart';
 import 'route_names.dart';
 
 /// Lớp chuyển đổi Stream của BLoC thành [Listenable] để GoRouter tự động kích hoạt redirect khi State thay đổi.
@@ -68,23 +65,34 @@ class AppRouter {
 
   /// Danh sách các route công khai (không bắt buộc đăng nhập)
   static final List<String> _publicRoutes = [
+    RouteNames.onboarding,
     RouteNames.login,
     RouteNames.register,
     RouteNames.forgotPassword,
   ];
 
-  static GoRouter createRouter(AuthBloc authBloc) {
+  static GoRouter createRouter(
+    AuthBloc authBloc, {
+    IAnalyticsService? analyticsService,
+    ILocalStorage? localStorage,
+  }) {
+    final observers = <NavigatorObserver>[
+      if (analyticsService != null)
+        AnalyticsNavigatorObserver(analyticsService),
+    ];
+
     router = GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: RouteNames.home,
-      debugLogDiagnostics: true,
+      debugLogDiagnostics: kDebugMode,
+      observers: observers,
       refreshListenable: GoRouterRefreshStream(authBloc.stream),
 
       // =========================================================================
       // AUTH GUARD & REDIRECT LOGIC
       // =========================================================================
-      redirect: (BuildContext context, GoRouterState state) {
-        final authState = authBloc.state;
+      redirect: (BuildContext context, GoRouterState state) async {
+        var authState = authBloc.state;
         final currentPath = state.matchedLocation;
         final isPublicRoute = _publicRoutes.contains(currentPath);
 
@@ -93,10 +101,16 @@ class AppRouter {
           tag: 'ROUTER',
         );
 
-        // 1. Nếu đang trong trạng thái loading hoặc khởi tạo ban đầu, không can thiệp redirect
+        // Keep the requested location pending until startup has read the session.
         if (authState.status == AuthStatus.initial ||
             authState.status == AuthStatus.loading) {
-          return null;
+          if (isPublicRoute || authState.user != null) return null;
+          authState = await authBloc.stream.firstWhere(
+            (s) =>
+                s.status != AuthStatus.initial &&
+                s.status != AuthStatus.loading,
+            orElse: () => const AuthState(status: AuthStatus.unauthenticated),
+          );
         }
 
         final bool isAuthenticated =
@@ -104,6 +118,9 @@ class AppRouter {
 
         // 2. Người dùng CHƯA ĐĂNG NHẬP nhưng truy cập trang yêu cầu đăng nhập (Protected Route)
         if (!isAuthenticated && !isPublicRoute) {
+          if (localStorage != null && localStorage.isFirstInstall()) {
+            return RouteNames.onboarding;
+          }
           AppLogger.w(
               'Unauthenticated access attempt to $currentPath -> Redirect to Login');
           return RouteNames.login;
@@ -124,6 +141,14 @@ class AppRouter {
       // =========================================================================
       routes: [
         GoRoute(
+          path: RouteNames.onboarding,
+          name: 'onboarding',
+          pageBuilder: (context, state) => _buildPageWithFadeTransition(
+            state: state,
+            child: const OnboardingPage(),
+          ),
+        ),
+        GoRoute(
           path: RouteNames.login,
           name: 'login',
           pageBuilder: (context, state) => _buildPageWithFadeTransition(
@@ -132,88 +157,126 @@ class AppRouter {
           ),
         ),
         GoRoute(
-          path: RouteNames.home,
-          name: 'home',
+          path: RouteNames.register,
+          name: 'register',
           pageBuilder: (context, state) => _buildPageWithSlideTransition(
             state: state,
-            child: const HomePage(),
+            child: const RegisterPage(),
           ),
         ),
         GoRoute(
-          path: RouteNames.shop,
-          name: 'shop',
+          path: RouteNames.forgotPassword,
+          name: 'forgotPassword',
           pageBuilder: (context, state) => _buildPageWithSlideTransition(
             state: state,
-            child: const ShopCatalogPage(),
+            child: const ForgotPasswordPage(),
           ),
         ),
+        // Bottom Navigation Shell giữ nguyên trạng thái cho các tab chính
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) =>
+              MainShellPage(navigationShell: navigationShell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: RouteNames.home,
+                  name: 'home',
+                  builder: (context, state) => const HomePage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: RouteNames.shop,
+                  name: 'shop',
+                  builder: (context, state) => const ShopCatalogPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: RouteNames.cart,
+                  name: 'cart',
+                  builder: (context, state) => const CartPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: RouteNames.settings,
+                  name: 'settings',
+                  builder: (context, state) => const SettingsPage(),
+                ),
+              ],
+            ),
+          ],
+        ),
+        // Màn hình chi tiết mở trên root navigator (ẩn Bottom Navigation Bar)
         GoRoute(
+          parentNavigatorKey: rootNavigatorKey,
           path: RouteNames.productDetail,
           name: 'productDetail',
           pageBuilder: (context, state) {
-            final product = state.extra as ProductEntity?;
-            if (product != null) {
-              return _buildPageWithSlideTransition(
-                state: state,
-                child: ProductDetailPage(product: product),
-              );
-            }
-            final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 1;
+            final id = int.tryParse(state.pathParameters['id'] ?? '');
+            final product = state.extra;
             return _buildPageWithSlideTransition(
               state: state,
-              child: ProductDetailPage(
-                product: ProductEntity(
-                  id: id,
-                  title: 'Sản phẩm #$id',
-                  description: 'Đang cập nhật chi tiết sản phẩm...',
-                  category: 'General',
-                  price: 99.0,
-                  discountPercentage: 10,
-                  rating: 4.8,
-                  stock: 50,
-                  brand: 'Store',
-                  thumbnail:
-                      'https://cdn.dummyjson.com/product-images/1/thumbnail.jpg',
-                  images: const [
-                    'https://cdn.dummyjson.com/product-images/1/1.jpg'
-                  ],
-                ),
-              ),
+              child:
+                  product is ProductEntity && product.id == id && product.id > 0
+                      ? ProductDetailPage(product: product)
+                      : id == null || id < 1
+                          ? Scaffold(
+                              appBar: AppBar(),
+                              body: Center(
+                                  child: Text('system.not_found_title'.tr())))
+                          : BlocProvider<ShopBloc>(
+                              key: ValueKey(id),
+                              create: (_) => sl<ShopBloc>()
+                                ..add(ShopProductDetailRequested(id)),
+                              child: ProductDetailLoader(id: id),
+                            ),
             );
           },
-        ),
-        GoRoute(
-          path: RouteNames.cart,
-          name: 'cart',
-          pageBuilder: (context, state) => _buildPageWithSlideTransition(
-            state: state,
-            child: const CartPage(),
-          ),
         ),
       ],
 
       // Trang hiển thị khi gặp lỗi không tìm thấy đường dẫn (404 Page)
-      errorBuilder: (context, state) => Scaffold(
-        appBar: AppBar(title: const Text('404 - Không Tìm Thấy Trang')),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 64, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(
-                'Đường dẫn không tồn tại: ${state.uri}',
-                style: const TextStyle(fontSize: 16),
+      errorBuilder: (context, state) {
+        final theme = Theme.of(context);
+        return Scaffold(
+          appBar: AppBar(title: Text('system.not_found_title'.tr())),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 64,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '${'system.not_found_message'.tr()}: ${state.uri}',
+                    style: theme.textTheme.bodyLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: () => context.go(RouteNames.home),
+                    child: Text('system.back_home'.tr()),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => context.go(RouteNames.home),
-                child: const Text('Về Trang Chủ'),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     return router;
   }

@@ -45,5 +45,24 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Ứng dụng cần quyền truy cập Camera để chụp ảnh hồ sơ và tải lên tài liệu.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ứng dụng cần quyền truy cập Thư viện ảnh để chọn ảnh đại diện hoặc hình ảnh đính kèm.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ứng dụng sử dụng Face ID để xác thực đăng nhập nhanh chóng và an toàn.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.example.base_project</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>baseproject</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

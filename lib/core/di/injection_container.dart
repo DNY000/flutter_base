@@ -5,10 +5,12 @@
  */
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/cubit/app_settings_cubit.dart';
 import '../../features/auth/data/datasources/auth_local_data_source.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -21,10 +23,15 @@ import '../../features/shop/domain/repositories/product_repository.dart';
 import '../../features/shop/domain/usecases/shop_usecases.dart';
 import '../../features/shop/presentation/bloc/cart_bloc.dart';
 import '../../features/shop/presentation/bloc/shop_bloc.dart';
+import '../config/app_config.dart';
 import '../network/dio_client.dart';
 import '../network/network_info.dart';
 import '../services/analytics_service.dart';
+import '../services/app_review_service.dart';
+import '../services/biometric_service.dart';
 import '../services/crash_monitoring_service.dart';
+import '../services/deep_link_service.dart';
+import '../services/device_info_service.dart';
 import '../services/file_transfer_service.dart';
 import '../services/notification_service.dart';
 import '../services/permission_service.dart';
@@ -70,22 +77,41 @@ Future<void> initDependencies() async {
     () => NotificationServiceImpl(),
   );
   sl.registerLazySingleton<IAnalyticsService>(
-    () => AnalyticsServiceImpl(),
+    () => AnalyticsServiceImpl(isEnabled: AppConfig.instance.enableAnalytics),
   );
   sl.registerLazySingleton<ICrashMonitoringService>(
-    () => CrashMonitoringServiceImpl(),
+    () => CrashMonitoringServiceImpl(
+        isEnabled: AppConfig.instance.enableCrashlytics),
   );
   sl.registerLazySingleton<IRemoteConfigService>(
-    () => RemoteConfigServiceImpl(),
+    () => RemoteConfigServiceImpl(isDebug: kDebugMode),
+    dispose: (service) => service.dispose(),
   );
   sl.registerLazySingleton<IPermissionService>(
     () => PermissionServiceImpl(),
+  );
+  sl.registerLazySingleton<IDeepLinkService>(
+    () => DeepLinkServiceImpl(),
+  );
+  sl.registerLazySingleton<IBiometricService>(
+    () => BiometricServiceImpl(),
+  );
+  sl.registerLazySingleton<IDeviceInfoService>(
+    () => DeviceInfoServiceImpl(),
+  );
+  sl.registerLazySingleton<IAppReviewService>(
+    () => AppReviewServiceImpl(localStorage: sl()),
+  );
+  sl.registerLazySingleton<AppSettingsCubit>(
+    () => AppSettingsCubit(localStorage: sl()),
   );
 
   // 3. Feature Auth
   // Data Sources
   sl.registerLazySingleton<AuthRemoteDataSource>(
-    () => AuthRemoteDataSourceImpl(sl()),
+    () => AppConfig.instance.useDemoAuth
+        ? DemoAuthRemoteDataSource()
+        : AuthRemoteDataSourceImpl(sl()),
   );
   sl.registerLazySingleton<AuthLocalDataSource>(
     () => AuthLocalDataSourceImpl(secureStorage: sl(), localStorage: sl()),

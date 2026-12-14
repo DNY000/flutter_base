@@ -1,0 +1,46 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/test_api_server.dart';
+import 'item_repository.dart';
+import 'items_bloc.dart';
+import 'items_state.dart';
+
+// ItemsBloc THẬT + ItemRepository THẬT + HTTP THẬT (TestApiServer chỉ là nguồn dữ liệu).
+void main() {
+  group(ItemsBloc, () {
+    late TestApiServer api;
+    setUp(() async => api = await TestApiServer.start());
+    tearDown(() => api.close());
+
+    ItemsBloc build() => ItemsBloc(ItemRepository(resolveApiBaseUrl()));
+
+    // `bloc.add` trả void → blocTest đóng bloc NGAY sau act (kéo theo đóng repository/HTTP client). Với I/O thật phải chờ state cuối ngay
+    // trong act – không đoán số ms bằng tham số wait.
+    Future<void> addAndSettle(ItemsBloc b) async {
+      b.add(ItemsRequested());
+      await b.stream.firstWhere((s) => s.status == ItemsStatus.success || s.status == ItemsStatus.failure);
+    }
+
+    blocTest<ItemsBloc, ItemsState>(
+      'khi ItemsRequested thành công thì loading → success',
+      setUp: () => api.respond('GET', '/items', json: ['a']),
+      build: build,
+      act: addAndSettle,
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.success, items: ['a']),
+      ],
+    );
+
+    blocTest<ItemsBloc, ItemsState>(
+      'khi server trả 503 thì loading → failure',
+      setUp: () => api.respond('GET', '/items', status: 503),
+      build: build,
+      act: addAndSettle,
+      expect: () => const [
+        ItemsState(status: ItemsStatus.loading),
+        ItemsState(status: ItemsStatus.failure),
+      ],
+    );
+  });
+}

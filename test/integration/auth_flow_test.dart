@@ -10,6 +10,8 @@
  * ==============================================================================
  */
 
+import 'package:base_project/core/network/api_endpoints.dart';
+import 'package:base_project/core/network/errors/exceptions.dart';
 import 'package:base_project/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:base_project/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:base_project/features/auth/data/repositories/auth_repository_impl.dart';
@@ -18,6 +20,7 @@ import 'package:base_project/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:base_project/features/auth/presentation/bloc/auth_event.dart';
 import 'package:base_project/features/auth/presentation/bloc/auth_state.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -62,10 +65,52 @@ void main() {
     await authBloc.close();
   });
 
+  Response<Map<String, dynamic>> response(Map<String, dynamic> body) =>
+      Response(data: body, requestOptions: RequestOptions(path: '/auth'));
+
+  final session = {
+    'user': {'id': '1', 'email': 'integration@test.com', 'name': 'Tester'},
+    'accessToken': 'test-access',
+    'refreshToken': 'test-refresh',
+  };
+
+  test('register accepts a direct session response', () async {
+    when(() => mockDioClient.post<Map<String, dynamic>>(ApiEndpoints.register,
+            data: any<dynamic>(named: 'data')))
+        .thenAnswer((_) async => response(session));
+    final result = await remoteDataSource.register(
+        name: 'Tester', email: 'integration@test.com', password: 'test');
+    expect(result.user.id, '1');
+  });
+  test('incomplete session is rejected', () async {
+    when(() => mockDioClient.post<Map<String, dynamic>>(ApiEndpoints.login,
+            data: any<dynamic>(named: 'data')))
+        .thenAnswer((_) async => response({...session, 'accessToken': ''}));
+    await expectLater(remoteDataSource.login(email: 'a', password: 'b'),
+        throwsA(isA<ServerException>()));
+  });
+  test('forgot password forwards API rejection', () async {
+    when(() => mockDioClient.post<dynamic>(ApiEndpoints.forgotPassword,
+            data: {'email': 'a@b.co'}))
+        .thenAnswer((_) async => response({'success': false}));
+    await expectLater(remoteDataSource.forgotPassword(email: 'a@b.co'),
+        throwsA(isA<ServerException>()));
+  });
+  test('delete failure leaves local session untouched', () async {
+    when(() => mockDioClient.delete<dynamic>(ApiEndpoints.deleteAccount))
+        .thenThrow(const ServerException());
+    expect((await authRepository.deleteAccount()).isLeft(), isTrue);
+    verifyNoMoreInteractions(mockSecureStorage);
+    verifyNoMoreInteractions(mockLocalStorage);
+  });
+
   group('Auth Flow Integration Test', () {
     blocTest<AuthBloc, AuthState>(
       'toàn bộ chuỗi xác thực hoạt động trơn tru từ Remote -> Local Storage -> BLoC State',
       setUp: () {
+        when(() => mockDioClient.post<Map<String, dynamic>>(ApiEndpoints.login,
+                data: any<dynamic>(named: 'data')))
+            .thenAnswer((_) async => response({'data': session}));
         when(() => mockNetworkInfo.isConnected).thenAnswer((_) async => true);
         when(() => mockSecureStorage.saveAccessToken(any()))
             .thenAnswer((_) async {});
@@ -81,7 +126,6 @@ void main() {
           password: 'password123',
         ),
       ),
-      wait: const Duration(milliseconds: 1000),
       expect: () => [
         const AuthState(status: AuthStatus.loading),
         isA<AuthState>()

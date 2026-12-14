@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -11,6 +12,11 @@ import 'errors/exceptions.dart';
 
 class DioClient {
   late final Dio _dio;
+  final StreamController<void> _sessionExpiredController =
+      StreamController<void>.broadcast();
+
+  /// Luồng thông báo toàn cục khi phiên đăng nhập hết hạn (refresh token 401 thất bại).
+  Stream<void> get onSessionExpired => _sessionExpiredController.stream;
 
   DioClient({required ISecureStorage secureStorage, Dio? dio}) {
     _dio = dio ??
@@ -32,7 +38,15 @@ class DioClient {
 
     // Interceptor: Auth & Token Refresh
     _dio.interceptors.add(
-      AuthInterceptor(secureStorage: secureStorage, dio: _dio),
+      AuthInterceptor(
+        secureStorage: secureStorage,
+        dio: _dio,
+        onSessionExpired: () {
+          if (!_sessionExpiredController.isClosed) {
+            _sessionExpiredController.add(null);
+          }
+        },
+      ),
     );
 
     // Interceptor: Logger (Chỉ bật khi Debug, tắt requestHeader để bảo vệ Bearer Token)
@@ -40,8 +54,8 @@ class DioClient {
       _dio.interceptors.add(
         PrettyDioLogger(
           requestHeader: false,
-          requestBody: true,
-          responseBody: true,
+          requestBody: false,
+          responseBody: false,
           responseHeader: false,
           error: true,
           compact: true,
@@ -53,6 +67,10 @@ class DioClient {
 
   Dio get instance => _dio;
   Dio get dio => _dio;
+
+  Future<void> dispose() async {
+    await _sessionExpiredController.close();
+  }
 
   Future<Response<T>> get<T>(
     String path, {

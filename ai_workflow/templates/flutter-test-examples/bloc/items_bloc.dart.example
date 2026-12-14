@@ -1,0 +1,28 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'item_repository.dart';
+import 'items_state.dart';
+
+sealed class ItemsEvent {}
+class ItemsRequested extends ItemsEvent {}
+
+class ItemsBloc extends Bloc<ItemsEvent, ItemsState> {
+  ItemsBloc(this._repo) : super(const ItemsState()) {
+    on<ItemsRequested>(_onRequested);
+  }
+  final ItemRepository _repo;
+
+  Future<void> _onRequested(ItemsRequested e, Emitter<ItemsState> emit) async {
+    emit(const ItemsState(status: ItemsStatus.loading));
+    try {
+      emit(ItemsState(status: ItemsStatus.success, items: await _repo.fetch()));
+    } catch (_) {
+      emit(const ItemsState(status: ItemsStatus.failure));
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _repo.close();
+    return super.close();
+  }
+}

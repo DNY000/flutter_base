@@ -18,10 +18,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'app_colors.dart';
 import 'app_dimensions.dart';
+import 'app_tokens.dart';
 import 'app_typography.dart';
 
 class AppTheme {
   AppTheme._();
+
+  static const PageTransitionsTheme _pageTransitionsTheme =
+      PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
 
   /// Giao diện chế độ sáng (Light Mode)
   static ThemeData get lightTheme {
@@ -30,6 +39,8 @@ class AppTheme {
       brightness: Brightness.light,
       primaryColor: AppColors.primary,
       scaffoldBackgroundColor: AppColors.backgroundLight,
+      pageTransitionsTheme: _pageTransitionsTheme,
+      extensions: const [AppTokens.light],
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         secondary: AppColors.secondary,
@@ -104,6 +115,8 @@ class AppTheme {
       brightness: Brightness.dark,
       primaryColor: AppColors.primary,
       scaffoldBackgroundColor: AppColors.backgroundDark,
+      pageTransitionsTheme: _pageTransitionsTheme,
+      extensions: const [AppTokens.dark],
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primaryLight,
         secondary: AppColors.secondaryLight,

@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/pump_app.dart';
+import '../../helpers/test_api_server.dart';
+import '../../helpers/wait_until.dart';
+import 'item_repository.dart';
+import 'items_cubit.dart';
+import 'items_screen.dart';
+
+// Widget test THẬT: ItemsScreen THẬT + ItemsCubit THẬT (BlocProvider tạo Cubit) + ItemRepository THẬT + HTTP THẬT tới TestApiServer.
+// Không MockCubit/whenListen: muốn thấy loading/empty/error/data thì cho NGUỒN DỮ LIỆU trả tình huống đó.
+// I/O thật trong testWidgets: allowRealHttp() + chờ bằng pumpUntil (chạy trong tester.runAsync, giờ thật).
+void main() {
+  setUpAll(allowRealHttp);
+
+  group(ItemsScreen, () {
+    late TestApiServer api;
+    setUp(() async => api = await TestApiServer.start());
+    tearDown(() => api.close());
+
+    Future<void> pumpScreen(WidgetTester tester) => pumpApp(
+          tester,
+          const ItemsScreen(),
+          wrap: (app) => BlocProvider<ItemsCubit>(
+            create: (_) => ItemsCubit(ItemRepository(resolveApiBaseUrl())),
+            child: app,
+          ),
+        );
+
+    testWidgets('data: bấm Tải → thấy loading rồi danh sách', (tester) async {
+      api.respond('GET', '/items', json: ['x', 'y'], delay: const Duration(milliseconds: 150));
+      await pumpScreen(tester);
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pump(); // cubit phát loading
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await pumpUntil(tester, () => find.text('x').evaluate().isNotEmpty, reason: 'danh sách chưa hiện');
+      expect(find.text('y'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('empty: server trả [] → hiện chữ empty, không lỗi', (tester) async {
+      api.respond('GET', '/items', json: <String>[]);
+      await pumpScreen(tester);
+      await tester.tap(find.byType(ElevatedButton));
+      await pumpUntil(tester, () => find.text('empty').evaluate().isNotEmpty, reason: 'nhánh empty chưa hiện');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('error: server trả 500 → SnackBar "Lỗi tải"', (tester) async {
+      api.respond('GET', '/items', status: 500);
+      await pumpScreen(tester);
+      await tester.tap(find.byType(ElevatedButton));
+      await pumpUntil(tester, () => find.byType(SnackBar).evaluate().isNotEmpty, reason: 'SnackBar chưa hiện');
+      expect(find.text('Lỗi tải'), findsOneWidget);
+      expect(find.text('failure'), findsOneWidget);
+    });
+
+    testWidgets('error: JSON hỏng → failure, màn hình không crash', (tester) async {
+      api.respond('GET', '/items', json: 'không phải json');
+      await pumpScreen(tester);
+      await tester.tap(find.byType(ElevatedButton));
+      await pumpUntil(tester, () => find.text('failure').evaluate().isNotEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
